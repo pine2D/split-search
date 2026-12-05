@@ -1,0 +1,6 @@
+{
+  "deprioritize": [
+    "scripts/",
+    "assets/"
+  ]
+}
