@@ -114,7 +114,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
 
 ```
 split-search/
-├── CLAUDE.md                     项目约定
+├── AGENTS.md                     项目约定
 ├── README.md                     面向用户的简介与安装（英文，默认）；README.zh-CN.md / README.zh-TW.md / README.es.md 是同结构的其他语言版，改一份四份同改，标题下的语言切换行保持一致
 ├── CHANGELOG.md                  更新日志（中文，Keep a Changelog 2.0.0）：每次发版的 chore: release 提交用 changelog-zh skill 加一节，与 manifest、package.json 的版本同改
 ├── .gitignore

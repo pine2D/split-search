@@ -1,7 +1,7 @@
 // 发布打包的纯逻辑（无 IO）：manifest 改写、发布前检查、公钥校验与扩展 ID 计算。pack.mjs 负责读写文件和调用 zip。
 import { createHash, createPublicKey } from "node:crypto";
 
-// 与 CLAUDE.md“硬约束”一致
+// 与 AGENTS.md“硬约束”一致
 export const HARD = Object.freeze({
   manifest_version: 3,
   minimum_chrome_version: "155",

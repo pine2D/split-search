@@ -15,7 +15,7 @@ const clone = o => structuredClone(o);
 const rsaPub = () => generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey;
 const derB64 = k => k.export({ type: "spki", format: "der" }).toString("base64");
 
-test("扩展 ID：开发公钥算出 CLAUDE.md 记的开发 ID（与 gen-key.sh 同算法）", () => {
+test("扩展 ID：开发公钥算出 AGENTS.md 记的开发 ID（与 gen-key.sh 同算法）", () => {
   assert.equal(extensionId(manifest.key), "alngkkgnobglnfbhcplhpaflcgfiajnj");
   assert.match(extensionId(derB64(rsaPub())), /^[a-p]{32}$/);
 });
