@@ -2,8 +2,8 @@ import { loadConfig } from "./chrome/config-store.js";
 import { DNR_RULE_ID, buildRedirectRule, leftHosts } from "./lib/dnr-rule.js";
 import { installClosePair } from "./chrome/close-pair.js";
 import { withPairLock } from "./chrome/pair-lock.js";
-import { ownedPair, switchRight } from "./chrome/right-switch.js";
-import { nextRightEngine, cycleCandidates } from "./lib/cycle.js";
+import { ownedPair, switchTargetEngine } from "./chrome/engine-switch.js";
+import { nextCycleEngine, cycleCandidates } from "./lib/cycle.js";
 import { lastSplitWindow } from "./chrome/split-actions.js";
 import { rebuildMenus } from "./chrome/menus.js";
 import { handleMenuClick } from "./chrome/lookup-actions.js";
@@ -31,10 +31,10 @@ async function doRebuild() {
   }
 }
 
-// 快捷键：最后聚焦的窗口能分屏、其中的活动标签属于本扩展的一对时，右侧换成下一个参与轮换的引擎
-// （查询对换的是查询一侧；图片查询对在以图搜图引擎里轮换，见 cycleCandidates）。
+// 快捷键：最后聚焦的窗口能分屏、其中的活动标签属于本扩展的一对时，切换到下一个参与轮换的引擎
+// （搜索对切换当前右侧，查询对只切换查询结果；图片查询对在以图搜图引擎里轮换，见 cycleCandidates）。
 // 最后聚焦的是 PiP（lastSplitWindow 不回退）、不是本扩展的、没有可换的引擎，都什么也不做，也不弹任何东西。
-async function cycleRight() {
+async function cycleTargetEngine() {
   const win = await lastSplitWindow({ fallback: false });
   if (!win) return;
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
@@ -42,10 +42,10 @@ async function cycleRight() {
   const cfg = await loadConfig();
   const pair = await ownedPair(tab);
   if (!pair) return;
-  const { engines, exclude } = cycleCandidates(cfg, pair.kind, pair.left.engineId);
-  const next = nextRightEngine(engines, pair.right.engineId, exclude);
+  const { engines, exclude } = cycleCandidates(cfg, pair.kind, pair.source.engineId);
+  const next = nextCycleEngine(engines, pair.target.engineId, exclude);
   if (!next) return;
-  await switchRight(pair, next);
+  await switchTargetEngine(pair, next);
 }
 
 // 串行化：后一次重建一定读到最新配置，旧配置不会后写覆盖新配置。
@@ -78,7 +78,7 @@ installClosePair(swQueue);
 // 返回处理完成的 promise（Chrome 不用这个返回值），测试据此等它跑完
 chrome.commands.onCommand.addListener((command) => {
   if (command !== "cycle-right") return undefined;
-  return swQueue(() => withPairLock(cycleRight)).catch(err => log("cycle-right failed", err));
+  return swQueue(() => withPairLock(cycleTargetEngine)).catch(err => log("cycle-right failed", err));
 });
 // 右键查询（② ⑧）：经 swQueue 串行；同样返回处理完成的 promise 供测试等待
 chrome.contextMenus.onClicked.addListener((info, tab) =>

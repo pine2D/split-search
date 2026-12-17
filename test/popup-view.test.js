@@ -5,8 +5,8 @@ import { mergeConfig } from "../src/lib/engines.js";
 import { IMAGE_CATALOG } from "../src/lib/image-engines.js";
 
 const QUERY = "a&b #c+d 中文 😀";
-const pair = (left, right, query = QUERY) => ({
-  left: { tabId: 10, engineId: left }, right: { tabId: 11, engineId: right }, query,
+const pair = (sourceId, targetId, query = QUERY) => ({
+  source: { tabId: 10, engineId: sourceId }, target: { tabId: 11, engineId: targetId }, query,
 });
 
 test("targetTabId：只认 ?tabId=<非负整数>，其余返回 null（改用活动标签）", () => {
@@ -64,7 +64,7 @@ test("popupView：空关键词原样给出（页面显示“空关键词”文�
 test("popupView：图片查询对", () => {
   const cfg = mergeConfig({ imageEngines: [IMAGE_CATALOG[0]] });
   const pair = { kind: "image", query: "https://img.example.com/a.png?sig=1",
-    left: { engineId: "" }, right: { engineId: "lens" } };
+    source: { engineId: "" }, target: { engineId: "lens" } };
   const v = popupView(pair, cfg);
   assert.equal(v.imageHost, "img.example.com");
   assert.equal(v.leftIsPage, true);
@@ -73,15 +73,15 @@ test("popupView：图片查询对", () => {
   assert.deepEqual(v.choices.map(e => e.id), ["bing-img"]);
 });
 test("popupView：图片网址解析失败时 imageHost 为空串", () => {
-  assert.equal(popupView({ kind: "image", query: "::", left: { engineId: "" }, right: { engineId: "lens" } }, mergeConfig({})).imageHost, "");
+  assert.equal(popupView({ kind: "image", query: "::", source: { engineId: "" }, target: { engineId: "lens" } }, mergeConfig({})).imageHost, "");
 });
 test("popupView：搜索对 imageHost 为 null、leftIsPage 为 false", () => {
-  const v = popupView({ kind: "search", query: "q", left: { engineId: "google" }, right: { engineId: "bing" } }, mergeConfig({}));
+  const v = popupView({ kind: "search", query: "q", source: { engineId: "google" }, target: { engineId: "bing" } }, mergeConfig({}));
   assert.equal(v.imageHost, null); assert.equal(v.leftIsPage, false); assert.equal(v.left.id, "google");
 });
 test("popupView：文字查询对左侧是网页，候选是文字引擎（不含以图搜图引擎），右侧按文字引擎查", () => {
   const cfg = mergeConfig({ imageEngines: [IMAGE_CATALOG[0]] });
-  const v = popupView({ kind: "text", query: QUERY, left: { engineId: "" }, right: { engineId: "bing" } }, cfg);
+  const v = popupView({ kind: "text", query: QUERY, source: { engineId: "" }, target: { engineId: "bing" } }, cfg);
   assert.equal(v.kind, "text");
   assert.equal(v.leftIsPage, true);
   assert.equal(v.imageHost, null);
@@ -94,7 +94,7 @@ test("popupView：没有 kind 的旧调用不算查询对（leftIsPage 为 false
 });
 
 test("popupMode：本扩展的一对 → pair（哪怕在分屏里、窗口不是 normal）", () => {
-  const pairRec = { kind: "search", left: { engineId: "google" }, right: { engineId: "bing" } };
+  const pairRec = { kind: "search", source: { engineId: "google" }, target: { engineId: "bing" } };
   assert.equal(popupMode({ pair: pairRec, tab: { splitViewId: 3 }, windowType: "popup", match: null }), "pair");
 });
 // 识别出的结果页（match）与未隐藏的文字引擎（engines）：至少还有一个别的引擎才有按钮可点
@@ -132,16 +132,16 @@ test("completeView：建议的引擎不在列表里时其余照显示顺序", ()
   assert.deepEqual(v.choices.map(e => e.id), ["google", "ddg", "perplexity", "kagi"]);
 });
 
-test("switchTarget：搜索对点了当前左侧引擎（弹窗没显示它，旧页面或连点）返回 null，不把右侧换成和左侧一样", async () => {
-  const { switchTarget } = await import("../src/lib/popup-view.js");
+test("resolveSwitchEngine：搜索对点了当前左侧引擎（弹窗没显示它，旧页面或连点）返回 null，不把右侧换成和左侧一样", async () => {
+  const { resolveSwitchEngine } = await import("../src/lib/popup-view.js");
   const cfg = mergeConfig({});
-  const search = { kind: "search", query: "q", left: { engineId: "google" }, right: { engineId: "bing" } };
-  assert.equal(switchTarget(search, cfg, "google"), null);
-  assert.equal(switchTarget(search, cfg, "ddg").id, "ddg");
+  const search = { kind: "search", query: "q", source: { engineId: "google" }, target: { engineId: "bing" } };
+  assert.equal(resolveSwitchEngine(search, cfg, "google"), null);
+  assert.equal(resolveSwitchEngine(search, cfg, "ddg").id, "ddg");
   // 查询对的左侧是网页：哪个文字引擎都能选
-  const lookup = { kind: "text", query: "q", left: { engineId: "" }, right: { engineId: "bing" } };
-  assert.equal(switchTarget(lookup, cfg, "google").id, "google");
-  assert.equal(switchTarget(null, cfg, "ddg"), null);
+  const lookup = { kind: "text", query: "q", source: { engineId: "" }, target: { engineId: "bing" } };
+  assert.equal(resolveSwitchEngine(lookup, cfg, "google").id, "google");
+  assert.equal(resolveSwitchEngine(null, cfg, "ddg"), null);
 });
 
 test("idleView：默认组合左侧没授权 → setup（完成设置是主按钮，不显示快捷键和“打开设置”，不列默认组合）", () => {
@@ -183,10 +183,10 @@ const ruleCfg = ({ ids = ENG, hidden = [], rules = [RW("r2", ["wiki"], { engine:
   engines: ids.filter(id => !hidden.includes(id)).map(RE), hidden: hidden.map(RE),
   defaultPair: ["ea", "eb"], rightRules: rules,
 });
-const rulePair = (rightRecord = { rule: "r2", base: "eb" }, x = {}) => ({
+const rulePair = (targetRecord = { rule: "r2", base: "eb" }, x = {}) => ({
   kind: "search", query: "wiki x",
-  left: { tabId: 10, engineId: "ea", record: { peer: 11, role: "search", engine: "ea", query: "wiki x" } },
-  right: { tabId: 11, engineId: "ec", record: { peer: 10, role: "search", engine: "ec", query: "wiki x", ...rightRecord } },
+  source: { tabId: 10, engineId: "ea", record: { peer: 11, role: "search", engine: "ea", query: "wiki x" } },
+  target: { tabId: 11, engineId: "ec", record: { peer: 10, role: "search", engine: "ec", query: "wiki x", ...targetRecord } },
   ...x,
 });
 
@@ -230,7 +230,7 @@ test("auto：规则的词改了、规则已删 → hit 为 null，base 不变", 
   assert.equal(popupView(rulePair(), noRules).auto.hit, null);
 });
 test("auto：查询对（kind \"text\"）记录上即使有 rule 也是 null", () => {
-  const v = popupView(rulePair(undefined, { kind: "text", left: { tabId: 10, engineId: "" } }), ruleCfg());
+  const v = popupView(rulePair(undefined, { kind: "text", source: { tabId: 10, engineId: "" } }), ruleCfg());
   assert.equal(v.auto, null);
   assert.deepEqual(v.choices.map(e => e.id), ["ea", "eb", "ed"]);
 });

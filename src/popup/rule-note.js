@@ -1,5 +1,5 @@
 // 弹窗的“按关键词换右侧”说明（v0.5，设计稿 8.3）：右侧是规则换的时，在左右窗格下面说一句为什么换，
-// 旁边一个“换回”默认组合的右侧。只显示，不写记录：换回走 popup.js 的 onSwitch（重新判定、switchRight 去掉标记）。
+// 旁边一个“换回”默认组合的右侧。只显示，不写记录：换回走 popup.js 的 onSwitch（重新判定、switchTargetEngine 去掉标记）。
 // 命中的词来自用户自己写的规则，查询词本来就显示在弹窗里，不增加外发和存储；这里不记日志。
 import { t, setI18nText } from "../chrome/i18n.js";
 import { SCRIPT_KEYS } from "../lib/keyword-rules.js";

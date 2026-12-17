@@ -11,7 +11,7 @@ v0.1、v0.3、v0.4 的表照旧有效，运行方式、显示模式、报告与�
 - 模拟引擎 D（`ed`）与 C 同 host，按路径区分：`/search` 是 D，`/wiki` 是 C。不加 host、不重新授权，右侧绝不打开真实网站。
 - 查询词按原文写，经 `ruleTrigger` 用 `encodeURIComponent` 编码进触发网址；期望的右侧网址由 `expectRight` 按同样的编码算。中文查询经 CDP 导航打开，不走键盘。
 - 每个查询带一次性 token，T25(l) 按 token 核对 `storage.sync`、`storage.local` 和控制台日志（error 与 info 级）里都没有查询词。
-- 快捷键轮换清掉标记不在 e2e 里测：`cycleRight` 在 SW 里，e2e 不 attach SW。它与弹窗共用 `switchRight → writeEngine`，由 T25(h)(j) 和单测覆盖。
+- 快捷键轮换清掉标记不在 e2e 里测：`cycleTargetEngine` 在 SW 里，e2e 不 attach SW。它与弹窗共用 `switchTargetEngine → writeEngine`，由 T25(h)(j) 和单测覆盖。
 
 ## 2. B/T 表
 
@@ -27,7 +27,7 @@ v0.1、v0.3、v0.4 的表照旧有效，运行方式、显示模式、报告与�
 | T25(h)(i)(j) | 弹窗 | 说明写明哪个词或哪种文字；换回、手动换后标记消失；换回后说明隐藏、焦点给换右侧列表第一个 | e2e auto |
 | T25(k) | 补成分屏 | 建议排序与 go.html 的规则结果一致，不自动建对；点了建出的一对记录无 rule | e2e auto |
 | T25(l) | 隐私 | sync/local/日志不含查询词；local 只有 setupDone；session 记录键在白名单内 | e2e auto |
-| — | 快捷键轮换清标记 | 记录不带 rule/base | 单测（background、right-switch） |
+| — | 快捷键轮换清标记 | 记录不带 rule/base | 单测（background、engine-switch） |
 | — | 窄窗口相邻对、join | 透传 auto | 单测（split-actions） |
 | — | 无痕、停用时降级 | 与 v0.4 相同 | e2e auto（T8，不改） |
 | B20 | 设置页规则区 | 设计稿 11.2 节 1–11：收起的规则区与空状态（v0.6 起规则区改成“搜索组合”tab 里默认展开的规则卡，不再有带条数的 summary）；新增对话框的焦点、选项与字段；空提交、太长、超过 8000 字节的报错且存储不变；保存后的规范化、行文字、焦点、条数；上移与播报；暂不生效与被挡提示；对话框里的两步删除与焦点；引擎对话框的规则条数与连带删除；keep、已隐藏引擎原样保存、指向左侧必须重选 | e2e auto（见 v0.6：`docs/acceptance-v0.6.md`） |

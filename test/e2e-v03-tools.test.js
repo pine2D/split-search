@@ -11,7 +11,7 @@ import { restoreShortcutStep } from "../scripts/e2e/teardown.mjs";
 import { STEPS, selectSteps } from "../scripts/e2e/steps/index.mjs";
 import { mockBaseline } from "../scripts/e2e/ext.mjs";
 import { mergeConfig } from "../src/lib/engines.js";
-import { nextRightEngine, cycleCandidates } from "../src/lib/cycle.js";
+import { nextCycleEngine, cycleCandidates } from "../src/lib/cycle.js";
 import { CATALOG, CATEGORIES } from "../src/lib/engine-catalog.js";
 
 test("parseKeys: Chrome 写法的组合键 → 修饰键位掩码与主键", () => {
@@ -82,7 +82,7 @@ test("T19：基线引擎（搜索对 ea ｜ eb）按 CYCLE_EXCLUDE 轮换，依�
   const { engines, exclude } = cycleCandidates(cfg, "search", "ea");
   let right = "eb";
   for (const want of T19_PRESSES) {
-    right = nextRightEngine(engines, right, exclude).id;
+    right = nextCycleEngine(engines, right, exclude).id;
     assert.equal(right, want);
   }
   assert.ok(!T19_PRESSES.includes("ea"), "搜索对的右侧不会换成左侧 ea");

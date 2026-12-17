@@ -1,10 +1,10 @@
-// 工具栏弹窗编排：读目标标签 → 归属判定（与 go.html、快捷键共用）→ 显示关键词、左右引擎和换右侧的按钮；
+// 工具栏弹窗编排：读目标标签 → 归属判定（与 go.html、快捷键共用）→ 显示关键词、左右引擎和切换引擎的按钮；
 // 不在分屏中的结果页显示“补成分屏”区（complete.js）。
-// 只做 Chrome 原生拆分视图菜单没有的事：换右侧引擎、补成分屏。互换左右、取消拆分视图用原生菜单。
+// 只做 Chrome 原生拆分视图菜单没有的事：切换引擎、补成分屏。互换左右、取消拆分视图用原生菜单。
 import { loadConfig } from "../chrome/config-store.js";
-import { ownedPair, switchRight } from "../chrome/right-switch.js";
+import { ownedPair, switchTargetEngine } from "../chrome/engine-switch.js";
 import { withPairLock } from "../chrome/pair-lock.js";
-import { popupView, targetTabId, popupMode, completeView, switchTarget } from "../lib/popup-view.js";
+import { popupView, targetTabId, popupMode, completeView, resolveSwitchEngine } from "../lib/popup-view.js";
 import { matchResultPage } from "../lib/result-match.js";
 import { splitWindowType } from "../lib/window-kind.js";
 import { showComplete } from "./complete.js";
@@ -23,7 +23,7 @@ const i18nReady = initI18n().catch(log);
 const forcedTabId = targetTabId(location.search);
 
 let renderSeq = 0;
-let busy = false; // 换右侧进行中：按钮保持禁用，避免连点发出两次导航
+let busy = false; // 正在切换引擎：按钮保持禁用，避免连点发出两次导航
 
 async function targetTab() {
   if (forcedTabId !== null) return chrome.tabs.get(forcedTabId);
@@ -158,7 +158,7 @@ async function render() {
   }
 }
 
-// 列表重建会丢掉焦点：还给刚点的引擎；它成了当前右侧、不在列表里了，就给第一个按钮
+// 列表重建会丢掉焦点：还给刚点的引擎；它成了当前引擎、不在列表里了，就给第一个按钮
 // （补成分屏没建成对、仍显示“补成分屏”区时，给那一区的第一个按钮）；
 // 列表为空或这一对已经不是本扩展的，给“打开设置”（还没设置好、页脚隐藏时给“完成设置”）
 function restoreFocus(engineId) {
@@ -177,14 +177,14 @@ async function onSwitch(engineId) {
   try {
     const switched = await withPairLock(async () => {
       const state = await loadState();
-      const engine = switchTarget(state?.pair, state?.cfg, engineId);
+      const engine = resolveSwitchEngine(state?.pair, state?.cfg, engineId);
       if (!engine) return false;
-      await switchRight(state.pair, engine);
+      await switchTargetEngine(state.pair, engine);
       return true;
     });
     if (!switched) showError("popup_switch_failed");
   } catch (err) {
-    log("popup: switching the right side failed", err);
+    log("popup: switching engine failed", err);
     showError("popup_switch_failed");
   } finally {
     busy = false;

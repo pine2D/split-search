@@ -1,6 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { ownedPair, switchRight } from "../src/chrome/right-switch.js";
+import { ownedPair, switchTargetEngine } from "../src/chrome/engine-switch.js";
 import { expandTemplate } from "../src/lib/trigger.js";
 
 // chrome 桩：storage.session 用内存 Map；tabs 是 id → 标签 的表
@@ -64,18 +64,18 @@ test("ownedPair：从左侧标签出发，左右按 index 分", async () => {
   const pair = await ownedPair(L);
   assert.deepEqual(pair, {
     kind: "search",
-    left: { tabId: 10, engineId: "google", record: rec(11, "google") },
-    right: { tabId: 11, engineId: "bing", record: rec(10, "bing") },
+    source: { tabId: 10, engineId: "google", record: rec(11, "google") },
+    target: { tabId: 11, engineId: "bing", record: rec(10, "bing") },
     query: QUERY,
   });
 });
 
-test("ownedPair：当前活动标签在右侧时，right 仍是 index 大的那个", async () => {
+test("ownedPair：当前活动标签在右侧时，target 仍是 index 大的那个", async () => {
   installChrome({ tabs: { 10: L, 11: R }, data: ownData() });
   const pair = await ownedPair(R);
-  assert.equal(pair.right.tabId, 11);
-  assert.equal(pair.right.engineId, "bing");
-  assert.equal(pair.left.tabId, 10);
+  assert.equal(pair.target.tabId, 11);
+  assert.equal(pair.target.engineId, "bing");
+  assert.equal(pair.source.tabId, 10);
 });
 
 test("ownedPair：原生“互换位置”之后，右侧是现在 index 大的标签和它自己记录的引擎", async () => {
@@ -83,9 +83,15 @@ test("ownedPair：原生“互换位置”之后，右侧是现在 index 大的�
   const r = { ...L, index: 4 };
   installChrome({ tabs: { 10: r, 11: l }, data: ownData() });
   const pair = await ownedPair(r);
-  assert.equal(pair.right.tabId, 10);
-  assert.equal(pair.right.engineId, "google");
-  assert.equal(pair.left.engineId, "bing");
+  assert.equal(pair.target.tabId, 10);
+  assert.equal(pair.target.engineId, "google");
+  assert.equal(pair.source.engineId, "bing");
+  await switchTargetEngine(pair, engines[2]);
+  assert.deepEqual(calls, [
+    ["tabs.update", 10, { url: expandTemplate(engines[2].url, QUERY) }],
+    ["session.set", { "split:10": rec(11, "wiki") }],
+  ]);
+  assert.deepEqual(store.get("split:11"), ownData()["split:11"]);
 });
 
 test("ownedPair：相邻标签模式也支持", async () => {
@@ -97,8 +103,8 @@ test("ownedPair：相邻标签模式也支持", async () => {
       "split:21": rec(20, "bing", { mode: "adjacent", splitViewId: -1 }) },
   });
   const pair = await ownedPair(b);
-  assert.equal(pair.left.tabId, 20);
-  assert.equal(pair.right.tabId, 21);
+  assert.equal(pair.source.tabId, 20);
+  assert.equal(pair.target.tabId, 21);
 });
 
 test("ownedPair：没有记录时即使对侧是搜索结果页也返回 null", async () => {
@@ -133,17 +139,17 @@ const lookupData = (input = "text") => ({
   "split:11": rec(10, "bing", { role: "lookup", input }),
 });
 
-test("ownedPair：查询对（用户对调过）right 固定是 lookup 一侧、left 是 page 一侧，kind 取 input", async () => {
+test("ownedPair：查询对（用户对调过）target 固定是 lookup 一侧、source 是 page 一侧，kind 取 input", async () => {
   const page = { ...L, index: 1 };
   const lookup = { ...R, index: 0 };
   installChrome({ tabs: { 10: page, 11: lookup }, data: lookupData() });
   for (const from of [page, lookup]) {
     const pair = await ownedPair(from);
     assert.equal(pair.kind, "text");
-    assert.equal(pair.right.tabId, 11);
-    assert.equal(pair.right.engineId, "bing");
-    assert.equal(pair.left.tabId, 10);
-    assert.equal(pair.left.engineId, "");
+    assert.equal(pair.target.tabId, 11);
+    assert.equal(pair.target.engineId, "bing");
+    assert.equal(pair.source.tabId, 10);
+    assert.equal(pair.source.engineId, "");
     assert.equal(pair.query, QUERY);
   }
 });
@@ -153,26 +159,26 @@ test("ownedPair：图片查询对的 kind 是 image", async () => {
   assert.equal((await ownedPair(L)).kind, "image");
 });
 
-test("switchRight：查询对换的是 lookup 一侧，记录的 role、input 不变，page 一侧不动", async () => {
+test("switchTargetEngine：查询对换的是 lookup 一侧，记录的 role、input 不变，page 一侧不动", async () => {
   const page = { ...L, index: 1 };
   const lookup = { ...R, index: 0 };
   installChrome({ tabs: { 10: page, 11: lookup }, data: lookupData() });
   const pair = await ownedPair(page);
   calls = [];
-  await switchRight(pair, engines[2]);
-  assert.deepEqual(calls[0], ["tabs.update", 11, { url: expandTemplate(engines[2].url, QUERY) }]);
-  const after = store.get("split:11");
-  assert.equal(after.role, "lookup");
-  assert.equal(after.input, "text");
-  assert.equal(after.engine, "wiki");
+  await switchTargetEngine(pair, engines[2]);
+  assert.deepEqual(calls, [
+    ["tabs.update", 11, { url: expandTemplate(engines[2].url, QUERY) }],
+    ["session.set", { "split:11": { ...lookupData()["split:11"], engine: "wiki" } }],
+  ]);
+  assert.deepEqual(store.get("split:11"), { ...lookupData()["split:11"], engine: "wiki" });
   assert.deepEqual(store.get("split:10"), lookupData()["split:10"]);
 });
 
-test("switchRight：特殊字符关键词的网址与 expandTemplate 逐字相同，记录只改 engine", async () => {
+test("switchTargetEngine：特殊字符关键词的网址与 expandTemplate 逐字相同，记录只改 engine", async () => {
   installChrome({ tabs: { 10: L, 11: R }, data: ownData() });
   const pair = await ownedPair(L);
   calls = [];
-  await switchRight(pair, engines[2]);
+  await switchTargetEngine(pair, engines[2]);
   const expected = expandTemplate(engines[2].url, QUERY);
   assert.equal(expected, "https://en.wikipedia.org/wiki/a%26b%20%23c%2Bd%20%E4%B8%AD%E6%96%87%20%F0%9F%98%80");
   assert.deepEqual(calls[0], ["tabs.update", 11, { url: expected }]);
@@ -180,35 +186,35 @@ test("switchRight：特殊字符关键词的网址与 expandTemplate 逐字相�
   assert.deepEqual(store.get("split:10"), rec(11, "google"));
 });
 
-test("switchRight：空关键词打开模板的 origin（同 go.js）", async () => {
+test("switchTargetEngine：空关键词打开模板的 origin（同 go.js）", async () => {
   installChrome({ tabs: { 10: L, 11: R },
     data: { "split:10": rec(11, "google", { query: "" }), "split:11": rec(10, "bing", { query: "" }) } });
   const pair = await ownedPair(L);
   calls = [];
-  await switchRight(pair, engines[2]);
+  await switchTargetEngine(pair, engines[2]);
   assert.deepEqual(calls[0], ["tabs.update", 11, { url: "https://en.wikipedia.org/" }]);
 });
 
-test("switchRight：写记录失败只记日志，不抛", async () => {
+test("switchTargetEngine：写记录失败只记日志，不抛", async () => {
   installChrome({ tabs: { 10: L, 11: R }, data: ownData(), fail: { set: true } });
   const pair = await ownedPair(L);
-  await switchRight(pair, engines[0]);
+  await switchTargetEngine(pair, engines[0]);
   assert.equal(console.error.mock.callCount(), 1);
 });
 
-test("switchRight：tabs.update 失败时抛出，不改记录", async () => {
+test("switchTargetEngine：tabs.update 失败时抛出，不改记录", async () => {
   installChrome({ tabs: { 10: L, 11: R }, data: ownData(), fail: { update: true } });
   const pair = await ownedPair(L);
-  await assert.rejects(switchRight(pair, engines[0]), /No tab with id/);
+  await assert.rejects(switchTargetEngine(pair, engines[0]), /No tab with id/);
   assert.deepEqual(store.get("split:11"), rec(10, "bing"));
 });
 
-// F11：图片查询对里，弹窗的“换右侧”只在以图搜图引擎里挑。走弹窗同一条路径：
-// ownedPair → popupView 的按钮 → switchTarget（popup.js 的 onSwitch 用它找引擎）→ switchRight。
-test("弹窗换右侧：图片查询对点 bing-img → lookup 一侧换成 bing-img，记录 engine 跟着改；文字引擎 id 不会被接受", async () => {
+// F11：图片查询对里，弹窗切换引擎时只在以图搜图引擎里挑。走弹窗同一条路径：
+// ownedPair → popupView 的按钮 → resolveSwitchEngine（popup.js 的 onSwitch 用它找引擎）→ switchTargetEngine。
+test("弹窗切换引擎：图片查询对点 bing-img → lookup 一侧换成 bing-img，记录 engine 跟着改；文字引擎 id 不会被接受", async () => {
   const { mergeConfig } = await import("../src/lib/engines.js");
   const { IMAGE_CATALOG } = await import("../src/lib/image-engines.js");
-  const { popupView, switchTarget } = await import("../src/lib/popup-view.js");
+  const { popupView, resolveSwitchEngine } = await import("../src/lib/popup-view.js");
   const SRC = "https://img.example.com/a b.png?sig=1&x=2";
   const P = { id: 20, index: 1, windowId: 1, splitViewId: 9 };
   const K = { id: 21, index: 2, windowId: 1, splitViewId: 9 };
@@ -221,12 +227,12 @@ test("弹窗换右侧：图片查询对点 bing-img → lookup 一侧换成 bing
   const pair = await ownedPair(P);
   assert.equal(pair.kind, "image");
   assert.deepEqual(popupView(pair, cfg).choices.map(e => e.id), ["bing-img"]);
-  assert.equal(switchTarget(pair, cfg, "bing"), null);
-  assert.equal(switchTarget(pair, cfg, "google"), null);
-  assert.equal(switchTarget(null, cfg, "bing-img"), null);
-  const engine = switchTarget(pair, cfg, "bing-img");
+  assert.equal(resolveSwitchEngine(pair, cfg, "bing"), null);
+  assert.equal(resolveSwitchEngine(pair, cfg, "google"), null);
+  assert.equal(resolveSwitchEngine(null, cfg, "bing-img"), null);
+  const engine = resolveSwitchEngine(pair, cfg, "bing-img");
   assert.equal(engine.id, "bing-img");
-  await switchRight(pair, engine);
+  await switchTargetEngine(pair, engine);
   assert.deepEqual(calls, [
     ["tabs.update", 21, { url: expandTemplate(IMAGE_CATALOG[0].url, SRC) }],
     ["session.set", { "split:21": { peer: 20, role: "lookup", engine: "bing-img", ...base } }],
@@ -234,24 +240,24 @@ test("弹窗换右侧：图片查询对点 bing-img → lookup 一侧换成 bing
   assert.equal(store.get("split:20").engine, "");
   // 文字查询对反过来：只接受文字引擎
   const textPair = { ...pair, kind: "text" };
-  assert.equal(switchTarget(textPair, cfg, "bing-img"), null);
-  assert.equal(switchTarget(textPair, cfg, "bing").id, "bing");
+  assert.equal(resolveSwitchEngine(textPair, cfg, "bing-img"), null);
+  assert.equal(resolveSwitchEngine(textPair, cfg, "bing").id, "bing");
 });
 
-test("popup.js 换右侧时经 switchTarget 找引擎（接线守门）", async () => {
+test("popup.js 切换时经 resolveSwitchEngine 找引擎（接线守门）", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/popup/popup.js", import.meta.url), "utf8");
-  assert.match(src, /switchTarget\(state\?\.pair, state\?\.cfg, engineId\)/);
-  assert.match(src, /await switchRight\(state\.pair, engine\)/);
+  assert.match(src, /resolveSwitchEngine\(state\?\.pair, state\?\.cfg, engineId\)/);
+  assert.match(src, /await switchTargetEngine\(state\.pair, engine\)/);
 });
 
-test("switchRight：规则选的右侧（记录带 rule、base）换过之后，写出的记录没有这两个键", async () => {
+test("switchTargetEngine：规则选的右侧（记录带 rule、base）换过之后，写出的记录没有这两个键", async () => {
   installChrome({ tabs: { 10: L, 11: R },
     data: { "split:10": rec(11, "google"), "split:11": rec(10, "wiki", { rule: "r2", base: "bing" }) } });
   const pair = await ownedPair(L);
-  assert.equal(pair.right.record.rule, "r2");                  // 夹具确实带着标记（progress.md F6）
+  assert.equal(pair.target.record.rule, "r2");                  // 夹具确实带着标记（progress.md F6）
   calls = [];
-  await switchRight(pair, engines[1]);
+  await switchTargetEngine(pair, engines[1]);
   assert.deepEqual(store.get("split:11"), rec(10, "bing"));
   assert.equal("rule" in store.get("split:11"), false);
   assert.equal("base" in store.get("split:11"), false);
