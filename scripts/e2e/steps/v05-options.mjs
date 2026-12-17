@@ -5,7 +5,7 @@ import { guarded, openOptions, addCustom, openEdit, readKeys, sleep, showTab } f
 import { summarize } from "./util.mjs";
 import { sub, verdict } from "./v03-lib.mjs";
 import { mockEngineD, engineName } from "./v05-lib.mjs";
-import { rulesBytes } from "../../../src/lib/right-rules.js";
+import { rulesBytes } from "../../../src/lib/keyword-rules.js";
 import { msg } from "../i18n.mjs";
 
 const J = JSON.stringify;

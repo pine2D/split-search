@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRESETS, mergeConfig } from "../src/lib/engines.js";
-import { TRIGGER_REGEX } from "../src/lib/rules.js";
+import { TRIGGER_REGEX } from "../src/lib/dnr-rule.js";
 import { buildTriggerTemplate, tryBuildTriggerTemplate, extractOriginalUrl, stripMarker, parseTrigger, expandTemplate, replaceQuery } from "../src/lib/trigger.js";
 
 const kagi = PRESETS.find(e => e.id === "kagi");

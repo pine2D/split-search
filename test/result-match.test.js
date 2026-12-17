@@ -92,6 +92,15 @@ test("规则：没有 _ss、识别出默认左侧、规则命中 → suggestedId
   // 没命中照旧建议默认右侧
   assert.equal(matchResultPage("https://ea.test/s?q=apple", ruleCfg()).suggestedId, "eb");
 });
+test("规则：补成分屏只选择建议引擎，不运行去词逻辑", () => {
+  const c = ruleCfg();
+  Object.defineProperty(c.rightRules[0], "strip", { get() { assert.fail("建议排序不应检查去词选项"); } });
+  for (const marker of ["", "&_ss=ea,eb"]) {
+    const hit = matchResultPage("https://ea.test/s?q=wiki+apple" + marker, c);
+    assert.equal(hit.suggestedId, "ec");
+    assert.equal(hit.query, "wiki apple");
+  }
+});
 test("规则：_ss 等于默认组合 → 规则引擎；_ss 是显式组合 → 按 _ss", () => {
   assert.equal(matchResultPage("https://ea.test/s?q=wiki&_ss=ea,eb", ruleCfg()).suggestedId, "ec");
   assert.equal(matchResultPage("https://ea.test/s?q=wiki&_ss=ea%2Ceb", ruleCfg()).suggestedId, "ec");

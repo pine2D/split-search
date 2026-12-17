@@ -1,5 +1,5 @@
 // 关键词规则的文字处理：规范化、按词边界找词、从查询里去掉命中的词。纯逻辑，不 import 任何模块、不得引用 chrome。
-// 去词结果不进日志、不进存储，只交给 ruleRight 的调用方。
+// 只有 applyKeywordRule 改写实际查询，弹窗推荐引擎时无需去词。
 
 // 规则匹配只看查询的这一部分：先粗截 QUERY_CUT 码点再规范化，规范化后只比前 QUERY_SCAN 码点
 export const QUERY_CUT = 4000;

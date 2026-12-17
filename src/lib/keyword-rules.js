@@ -7,8 +7,7 @@ import { normalizeText, matchWord, stripWords, QUERY_CUT, QUERY_SCAN } from "./r
 
 export const RULE_LIMITS = Object.freeze({ rules: 20, wordsPerRule: 30, wordsTotal: 60, wordLength: 32,
   queryScan: QUERY_SCAN, bytes: 8000 });
-// split-owner.js 本地另有一份，test/right-rules.test.js 比对两者相同
-export const RULE_ID = /^r[1-9][0-9]{0,3}$/;
+export const KEYWORD_RULE_ID_PATTERN = /^r[1-9][0-9]{0,3}$/;
 export const SCRIPTS = Object.freeze(["han", "kana", "hangul", "cyrillic"]);
 // 每种文字的界面名（弹窗说明、设置页规则行）：字面量 key，i18n-catalog 靠它认出引用，不拼接 "script_" + id
 export const SCRIPT_KEYS = Object.freeze({ han: "script_han", kana: "script_kana", hangul: "script_hangul",
@@ -60,7 +59,7 @@ export function cleanRules(raw, { engines, hidden, defaultPair, isEngineId }) {
     if (out.length >= RULE_LIMITS.rules) break;
     if (!r || typeof r !== "object") continue;
     const { id, when } = r;
-    if (typeof id !== "string" || !RULE_ID.test(id) || seen.has(id)) continue;
+    if (typeof id !== "string" || !KEYWORD_RULE_ID_PATTERN.test(id) || seen.has(id)) continue;
     const keep = r.keep === true;
     if (!keep && (typeof r.engine !== "string" || !isEngineId(r.engine))) continue;
     let rule;
@@ -122,10 +121,9 @@ export function scanQuery(query) {
   return codePoints(normalizeText(cut)).slice(0, RULE_LIMITS.queryScan).join("");
 }
 
-// go.html 与 ⑦ 共用的唯一入口：只作用于默认组合。第一条生效且命中的规则决定结果，返回 { ruleId, engine, query }：
-// engine 为 null 表示右侧不换（规则是 keep、或它的引擎就是当前右侧，不再往下找）；
-// query 在规则带 strip 时是去词后的查询，否则就是入参。没有命中、不是默认组合、查询为空返回 null
-export function ruleRight(cfg, { leftId, rightId, query }) {
+// 地址栏搜索和弹窗建议共用匹配顺序。仅匹配默认组合，跳过失效或找不到引擎的规则。
+// 命中后即停止。engine 为 null 表示保留当前右侧，仍可按这条规则去词。
+export function matchKeywordRule(cfg, { leftId, rightId, query }) {
   const pair = cfg.defaultPair;
   if (!Array.isArray(pair) || leftId !== pair[0] || rightId !== pair[1]) return null;
   const q = scanQuery(query);
@@ -135,13 +133,18 @@ export function ruleRight(cfg, { leftId, rightId, query }) {
     if (!matchesRule(q, rule)) continue;
     const keep = rule.keep || rule.engine === rightId;
     const engine = keep ? null : cfg.engines.find(e => e.id === rule.engine);
-    if (keep || engine) return { ruleId: rule.id, engine, query: ruleQuery(rule, query) };
+    if (keep || engine) return { rule, engine };
   }
   return null;
 }
 
-function ruleQuery(rule, query) {
-  return rule.strip === true && rule.when === "words" ? stripWords(query, rule.words) : query;
+// 只有实际发起组合搜索才需要计算两侧的查询词。补成分屏的建议始终保留结果页的原查询。
+export function applyKeywordRule(cfg, trigger) {
+  const match = matchKeywordRule(cfg, trigger);
+  if (!match) return null;
+  const { rule, engine } = match;
+  const query = rule.strip === true && rule.when === "words" ? stripWords(trigger.query, rule.words) : trigger.query;
+  return { ruleId: rule.id, engine, query };
 }
 
 // 弹窗用：记录里的规则仍在、生效、指向记录里的引擎，并且仍命中记录的查询，才说得出“为什么”
@@ -172,7 +175,7 @@ export function shadowedWords(rules) {
 
 // 现有最大序号 + 1；最大已是 r9999 时取最小空位
 export function nextRuleId(rules) {
-  const used = new Set(rules.map(r => r.id).filter(id => RULE_ID.test(id)).map(id => Number(id.slice(1))));
+  const used = new Set(rules.map(r => r.id).filter(id => KEYWORD_RULE_ID_PATTERN.test(id)).map(id => Number(id.slice(1))));
   const max = Math.max(0, ...used);
   if (max < 9999) return "r" + (max + 1);
   let k = 1;

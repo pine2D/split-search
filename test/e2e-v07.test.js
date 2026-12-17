@@ -5,10 +5,10 @@ import { pointOutside, BACKDROP } from "../scripts/e2e/steps/v07-dialogs.mjs";
 import { catalogProblems } from "../scripts/e2e/steps/v07-options.mjs";
 import { DISCARD_BUTTONS } from "../scripts/e2e/steps/v07-i18n.mjs";
 import { STEPS } from "../scripts/e2e/steps/index.mjs";
-import { ruleRight, cleanRules } from "../src/lib/right-rules.js";
+import { applyKeywordRule, cleanRules } from "../src/lib/keyword-rules.js";
 import { replaceQuery, stripMarker, parseTrigger } from "../src/lib/trigger.js";
 import { validateTemplate } from "../src/lib/engines.js";
-import { TRIGGER_REGEX } from "../src/lib/rules.js";
+import { TRIGGER_REGEX } from "../src/lib/dnr-rule.js";
 import { mockEngines } from "../scripts/e2e/config.mjs";
 
 test("extraTrigger：空格编成 +，额外参数排在 q 后面、_ss 最后", () => {
@@ -32,10 +32,10 @@ test("expectExtraLeft 与 go.js 去词后的左侧逐字相同：只换 q、src 
   assert.equal(got, "http://engine-a.localhost:8765/search?q=tok1&src=e2e");
 });
 
-test("STRIP_RULE 经 ruleRight：vd tok1 去成 tok1、右侧 ec；只有 vd 时不去；没有 strip 时照旧", () => {
+test("STRIP_RULE 经 applyKeywordRule：vd tok1 去成 tok1、右侧 ec；只有 vd 时不去；没有 strip 时照旧", () => {
   const engines = mockEngines(8765);
   const cfg = rules => ({ engines, defaultPair: ["ea", "eb"], rightRules: cleanRules(rules, { engines, hidden: [], defaultPair: ["ea", "eb"], isEngineId: id => /^[a-z0-9-]{1,20}$/.test(id) }) });
-  const pick = (rules, query) => ruleRight(cfg(rules), { leftId: "ea", rightId: "eb", query });
+  const pick = (rules, query) => applyKeywordRule(cfg(rules), { leftId: "ea", rightId: "eb", query });
   assert.equal(pick([STRIP_RULE], `${WORD} tok1`).query, "tok1");
   assert.equal(pick([STRIP_RULE], `${WORD} tok1`).engine.id, "ec");
   assert.equal(pick([STRIP_RULE], WORD).query, WORD);

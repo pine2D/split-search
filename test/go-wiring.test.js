@@ -40,13 +40,13 @@ test("只有 go.js 写 setupDone：补成分屏、右键查询、设置页都不
 });
 
 // v0.5 关键词规则（设计稿 8.1）：规则只决定右侧，出错退回 _ss 原来的右侧，不落进“只开左侧”
-test("go.js：关键词规则经 ruleRight，在展开右侧模板之前；出错退回原右侧，不落进只开左侧", () => {
-  assert.match(src, /import \{ ruleRight \} from "\.\/lib\/right-rules\.js"/);
-  const at = src.indexOf("ruleRight(");
-  assert.ok(at > 0 && at < src.indexOf("expandTemplate(right.url"), "ruleRight 在第一个 expandTemplate(right.url 之前");
+test("go.js：关键词规则经 applyKeywordRule，在展开右侧模板之前；出错退回原右侧，不落进只开左侧", () => {
+  assert.match(src, /import \{ applyKeywordRule \} from "\.\/lib\/keyword-rules\.js"/);
+  const at = src.indexOf("applyKeywordRule(");
+  assert.ok(at > 0 && at < src.indexOf("expandTemplate(right.url"), "applyKeywordRule 在第一个 expandTemplate(right.url 之前");
   const tryAt = src.lastIndexOf("try {", at), catchAt = src.indexOf("} catch", at);
-  assert.ok(tryAt > 0 && catchAt > at, "ruleRight 在 try 里");
-  assert.ok(src.lastIndexOf("} catch", at) < tryAt, "ruleRight 与最近的 try 之间没有别的 catch（try 没被拆开）");
+  assert.ok(tryAt > 0 && catchAt > at, "applyKeywordRule 在 try 里");
+  assert.ok(src.lastIndexOf("} catch", at) < tryAt, "applyKeywordRule 与最近的 try 之间没有别的 catch（try 没被拆开）");
   const nextTry = src.indexOf("try {", catchAt);
   assert.ok(nextTry > catchAt, "规则块之后还有展开右侧并分屏的 try");
   const body = src.slice(catchAt, nextTry);
@@ -56,8 +56,8 @@ test("go.js：关键词规则经 ruleRight，在展开右侧模板之前；出�
 });
 
 // v0.7 去词：左侧只改查询参数，规则块用临时变量算好再提交
-test("go.js：replaceQuery 在规则 try 内、ruleRight 之后、展开右侧模板之前；出错不改 leftUrl 与 query", () => {
-  const at = src.indexOf("ruleRight("), rq = src.indexOf("replaceQuery(", at);
+test("go.js：replaceQuery 在规则 try 内、applyKeywordRule 之后、展开右侧模板之前；出错不改 leftUrl 与 query", () => {
+  const at = src.indexOf("applyKeywordRule("), rq = src.indexOf("replaceQuery(", at);
   assert.ok(rq > at && rq < src.indexOf("expandTemplate(right.url"), "replaceQuery 的位置");
   const tryAt = src.lastIndexOf("try {", at), catchAt = src.indexOf("} catch", at);
   assert.ok(rq > tryAt && rq < catchAt, "replaceQuery 在同一个 try 里");

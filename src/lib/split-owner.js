@@ -5,10 +5,9 @@
 // search：本扩展打开的搜索页（搜索对两侧都是它，不带 input）；page：用户的网页（查询对的左侧，engine 为 ""）；
 // lookup：本扩展打开的查询结果（查询对的右侧）。查询对两侧写同一个 input 和 query。
 import { ID_PATTERN } from "./engines.js";
+import { KEYWORD_RULE_ID_PATTERN } from "./keyword-rules.js";
 
 export const RECORD_PREFIX = "split:";
-// 规则 id：与 lib/right-rules.js 的 RULE_ID 同源（本文件不 import 它，test/right-rules.test.js 比对两者相同）
-export const RULE_ID = /^r[1-9][0-9]{0,3}$/;
 
 export function recordKey(tabId) {
   return RECORD_PREFIX + tabId;
@@ -32,7 +31,7 @@ export function parseRecord(value) {
 // 规则选的右侧带 rule（规则 id）和 base（没有规则时本来的右侧）：三项都合格才保留，否则两个一起丢掉、
 // 记录照常返回（坏的附加字段不能把记录变成“无记录”，那会改变归属判定）。只有 search 角色带
 function autoFields({ rule, base }, engine) {
-  const ok = typeof rule === "string" && RULE_ID.test(rule) &&
+  const ok = typeof rule === "string" && KEYWORD_RULE_ID_PATTERN.test(rule) &&
     typeof base === "string" && ID_PATTERN.test(base) && base !== engine;
   return ok ? { rule, base } : {};
 }

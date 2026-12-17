@@ -1,6 +1,6 @@
 import { canBeLeft } from "./engines.js";
 
-export const RULE_ID = 1;
+export const DNR_RULE_ID = 1;
 // RE2 兼容：只要求出现 _ss 参数，格式校验交给 parseTrigger
 export const TRIGGER_REGEX = "^https?://[^#]*[?&]_ss=[^&#]*(&[^#]*)?$";
 
@@ -17,7 +17,7 @@ export function leftHosts(engines) {
 export function buildRedirectRule(extensionId, hosts) {
   if (!hosts.length) return null;
   return {
-    id: RULE_ID,
+    id: DNR_RULE_ID,
     priority: 1,
     condition: {
       regexFilter: TRIGGER_REGEX,

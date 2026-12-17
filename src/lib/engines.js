@@ -2,7 +2,7 @@
 import { fail } from "./errors.js";
 import { normalizeLocalePref } from "./i18n.js";
 import { IMAGE_PRESET } from "./image-engines.js";
-import { cleanRules } from "./right-rules.js";
+import { cleanRules } from "./keyword-rules.js";
 
 export const PRESETS = [
   { id: "google", name: "Google", url: "https://www.google.com/search?q=%s" },

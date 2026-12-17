@@ -1,6 +1,6 @@
 // 工具栏弹窗的纯逻辑：目标标签参数与显示内容。不得引用 chrome。
 import { enginesFor, engineById } from "./engines.js";
-import { explainRule } from "./right-rules.js";
+import { explainRule } from "./keyword-rules.js";
 
 // ?tabId=<非负整数> 是给 e2e 留的测试接缝（popup.html 不在 web_accessible_resources 里，网页打不开它）。
 // 其余情况返回 null，弹窗改用所在窗口的活动标签。

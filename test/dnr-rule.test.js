@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRESETS, mergeConfig } from "../src/lib/engines.js";
 import { extractOriginalUrl } from "../src/lib/trigger.js";
-import { RULE_ID, TRIGGER_REGEX, leftHosts, buildRedirectRule } from "../src/lib/rules.js";
+import { DNR_RULE_ID, TRIGGER_REGEX, leftHosts, buildRedirectRule } from "../src/lib/dnr-rule.js";
 const kagi = PRESETS.find(e => e.id === "kagi"), google = PRESETS.find(e => e.id === "google");
 const wiki = { id: "wiki", name: "Wiki", url: "https://en.wikipedia.org/wiki/%s" };
 
@@ -13,7 +13,7 @@ test("规则结构", () => {
   assert.deepEqual(r.condition.requestDomains, ["kagi.com"]);
   assert.equal(r.condition.isUrlFilterCaseSensitive, true);
   assert.equal(r.id, 1);
-  assert.equal(RULE_ID, 1);
+  assert.equal(DNR_RULE_ID, 1);
   assert.equal(r.priority, 1);
   assert.equal(buildRedirectRule("x", []), null);
 });

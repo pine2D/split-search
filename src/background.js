@@ -1,5 +1,5 @@
 import { loadConfig } from "./chrome/config-store.js";
-import { RULE_ID, buildRedirectRule, leftHosts } from "./lib/rules.js";
+import { DNR_RULE_ID, buildRedirectRule, leftHosts } from "./lib/dnr-rule.js";
 import { installClosePair } from "./chrome/close-pair.js";
 import { withPairLock } from "./chrome/pair-lock.js";
 import { ownedPair, switchRight } from "./chrome/right-switch.js";
@@ -23,7 +23,7 @@ async function doRebuild() {
     const { engines } = await loadConfig();
     const rule = buildRedirectRule(chrome.runtime.id, leftHosts(engines));
     await chrome.declarativeNetRequest.updateDynamicRules({
-      removeRuleIds: [RULE_ID],
+      removeRuleIds: [DNR_RULE_ID],
       addRules: rule ? [rule] : [],
     });
   } catch (err) {

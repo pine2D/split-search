@@ -2,7 +2,7 @@
 // 不碰 chrome.* 和 DOM。写入一律以读时清洗的结果（mergeConfig(raw).rightRules 去掉 off）为底：
 // 读时被丢掉的坏条目、超出合计的规则，下一次任何规则写入时一并写回成清洗后的样子。
 import { mergeConfig } from "../lib/engines.js";
-import { RULE_LIMITS, SCRIPTS, parseWords, nextRuleId, rulesBytes } from "../lib/right-rules.js";
+import { RULE_LIMITS, SCRIPTS, parseWords, nextRuleId, rulesBytes } from "../lib/keyword-rules.js";
 import { spec } from "../lib/errors.js";
 
 // #rule-engine 里“默认组合的右侧（不换）”一项的 value：带 @，不可能是引擎 id

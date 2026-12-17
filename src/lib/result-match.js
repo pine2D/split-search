@@ -1,7 +1,7 @@
 // 识别搜索结果页（spec 3.2“识别结果页”）：给“补成分屏”用。纯逻辑，不得引用 chrome。
 import { parseTrigger } from "./trigger.js";
 import { validateTemplate, PLACEHOLDER } from "./engines.js";
-import { ruleRight } from "./right-rules.js";
+import { matchKeywordRule } from "./keyword-rules.js";
 
 // 网址是否是 engine 的结果页：origin、pathname 与模板相同，模板里除 %s 以外的固定参数都在且值相同
 // （网址多出的参数不影响），%s 所在参数的第一个值去掉首尾空白后非空。
@@ -23,11 +23,11 @@ function suggestFor(engineId, defaultPair) {
   return defaultPair[1] === engineId ? defaultPair[0] : defaultPair[1];
 }
 
-// 按关键词换右侧（v0.5）：同一个关键词在 go.html 会去哪个右侧，这里就建议哪个。
-// 是不是默认组合（识别出默认左侧，且没有 _ss 或 _ss 就是默认组合）交给 ruleRight 判断，它是唯一入口。
+// 只取匹配的引擎来排建议顺序，保留当前结果页的查询。
+// 是不是默认组合（识别出默认左侧，且没有 _ss 或 _ss 就是默认组合）交给 matchKeywordRule 判断，它是唯一入口。
 function ruleSuggestion(cfg, hit, trig) {
   const rightId = trig.ok ? trig.right.id : cfg.defaultPair[1];
-  return ruleRight(cfg, { leftId: hit.engine.id, rightId, query: hit.query })?.engine?.id ?? null;
+  return matchKeywordRule(cfg, { leftId: hit.engine.id, rightId, query: hit.query })?.engine?.id ?? null;
 }
 
 // engines 是未隐藏的文字引擎（显示顺序），defaultPair、rightRules 来自 mergeConfig（没有 rightRules 按没有规则）。

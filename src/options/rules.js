@@ -2,7 +2,7 @@
 // 写入都经 actions（actions.js，串行写入链）；校验、选项、行文字的逻辑在 rule-edits.js。
 import { h, ht, confirmStep, clearFieldErrors, showFieldErrors } from "./ui.js";
 import { engineChoices, targetLabel } from "./rule-edits.js";
-import { SCRIPTS, SCRIPT_KEYS, SCRIPT_OPTION_KEYS, shadowedWords } from "../lib/right-rules.js";
+import { SCRIPTS, SCRIPT_KEYS, SCRIPT_OPTION_KEYS, shadowedWords } from "../lib/keyword-rules.js";
 import { t, setI18nText } from "../chrome/i18n.js";
 import { icon } from "../ui/icons.js";
 import { lightDismiss } from "./dialogs.js";

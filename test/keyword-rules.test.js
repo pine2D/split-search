@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizeText as n, matchWord } from "../src/lib/rule-text.js";
-import * as R from "../src/lib/right-rules.js";
-import { RULE_ID as OWNER_RULE_ID } from "../src/lib/split-owner.js";
+import * as R from "../src/lib/keyword-rules.js";
 
 const E = (id, url) => ({ id, name: id.toUpperCase(), url });
 const ENGINES = [E("ea", "https://a.test/s?q=%s"), E("eb", "https://b.test/s?q=%s"), E("ec", "https://c.test/wiki/%s"), E("ed", "https://d.test/s?q=%s")];
 const W = (id, words, x) => ({ id, when: "words", words, off: null, ...x });   // x: { engine } 或 { keep: true }
 const S = (id, script, x) => ({ id, when: "script", script, off: null, ...x });
 const cfg = (rightRules, defaultPair = ["ea", "eb"]) => ({ engines: ENGINES, hidden: [], defaultPair, rightRules });
-const pick = (rules, query, ids = ["ea", "eb"]) => R.ruleRight(cfg(rules), { leftId: ids[0], rightId: ids[1], query });
+const pick = (rules, query, ids = ["ea", "eb"]) => R.applyKeywordRule(cfg(rules), { leftId: ids[0], rightId: ids[1], query });
 
 test("normalizeText", () => {
   assert.equal(n("ＷＩＫＩ"), "wiki"); assert.equal(n("  How　\t to  "), "how to"); assert.equal(n("cómo"), "como");
@@ -83,13 +82,25 @@ test("scanQuery", () => {
   assert.equal(R.scanQuery(""), "");
 });
 
-test("ruleRight", () => {
+test("matchKeywordRule 只返回第一条可用的命中，保留原引擎也算命中", () => {
+  const input = { leftId: "ea", rightId: "eb", query: "wiki x" };
+  const later = W("r3", ["wiki"], { engine: "ed" });
+  for (const [action, engine] of [[{ keep: true }, null], [{ engine: "eb" }, null], [{ engine: "ec" }, ENGINES[2]]]) {
+    const rule = W("r2", ["wiki"], { ...action, strip: true });
+    const c = cfg([W("r1", ["wiki"], { engine: "gone" }), rule, later]);
+    assert.deepEqual(R.matchKeywordRule(c, input), { rule, engine });
+    assert.deepEqual(R.applyKeywordRule(c, input), { ruleId: rule.id, engine, query: "x" });
+    assert.equal(R.matchKeywordRule(c, { ...input, rightId: "ec" }), null);
+  }
+});
+
+test("applyKeywordRule", () => {
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec" })], "wiki x", ["ea", "ed"]), null);       // 显式组合（右不同）
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec" })], "wiki x", ["ed", "eb"]), null);       // 显式组合（左不同）
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec" })], ""), null);
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec" })], "   "), null);
   assert.equal(pick([], "wiki"), null);
-  assert.equal(R.ruleRight({ engines: ENGINES, defaultPair: ["ea", "eb"] }, { leftId: "ea", rightId: "eb", query: "wiki" }), null); // 没有 rightRules 字段
+  assert.equal(R.applyKeywordRule({ engines: ENGINES, defaultPair: ["ea", "eb"] }, { leftId: "ea", rightId: "eb", query: "wiki" }), null); // 没有 rightRules 字段
   assert.deepEqual(pick([W("r1", ["wiki"], { engine: "ec" }), S("r2", "han", { engine: "ed" })], "wiki 百科"), { engine: ENGINES[2], ruleId: "r1", query: "wiki 百科" });
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec" }), W("r2", ["wiki"], { engine: "ed" })], "wiki").ruleId, "r1");
   assert.equal(pick([W("r1", ["wiki"], { engine: "ec", off: "hidden" }), W("r2", ["wiki"], { engine: "ed" })], "wiki").ruleId, "r2");
@@ -103,7 +114,7 @@ test("ruleRight", () => {
 });
 
 const EC = ENGINES.find(e => e.id === "ec");
-test("ruleRight returns engine and stripped query", () => {
+test("applyKeywordRule returns engine and stripped query", () => {
   assert.deepEqual(pick([W("r1", ["vd"], { engine: "ec", strip: true })], "vd test"), { ruleId: "r1", engine: EC, query: "test" });
 });
 test("keep or same-engine rules still strip, engine null", () => {
@@ -114,7 +125,7 @@ test("rules without strip keep the query", () => {
   assert.deepEqual(pick([W("r1", ["vd"], { engine: "ec" })], "vd test"), { ruleId: "r1", engine: EC, query: "vd test" });
   assert.deepEqual(pick([W("r1", ["vd"], { keep: true })], "vd test"), { ruleId: "r1", engine: null, query: "vd test" });
 });
-test("ruleRight：只删命中那一条规则的词；去完为空用原查询、照常换右侧", () => {
+test("applyKeywordRule：只删命中那一条规则的词；去完为空用原查询、照常换右侧", () => {
   const rules = [W("r1", ["vd"], { engine: "ec", strip: true }), W("r2", ["cats"], { engine: "ed", strip: true })];
   assert.deepEqual(pick(rules, "vd cats"), { ruleId: "r1", engine: EC, query: "cats" });
   assert.deepEqual(pick(rules, "vd"), { ruleId: "r1", engine: EC, query: "vd" });
@@ -209,11 +220,10 @@ test("nextRuleId / rulesBytes / 常量", () => {
   // 句中用的名称（SCRIPT_KEYS）与对话框下拉选项（SCRIPT_OPTION_KEYS，es 等语言要首字母大写）各一套，都覆盖全部文字
   assert.deepEqual(Object.keys(R.SCRIPT_KEYS), R.SCRIPTS);
   assert.deepEqual(Object.entries(R.SCRIPT_OPTION_KEYS), R.SCRIPTS.map(s => [s, `script_option_${s}`]));
-  assert.equal(R.RULE_ID.source, "^r[1-9][0-9]{0,3}$");
-  assert.equal(OWNER_RULE_ID.source, R.RULE_ID.source);
+  assert.equal(R.KEYWORD_RULE_ID_PATTERN.source, "^r[1-9][0-9]{0,3}$");
 });
 
-test("性能守门：2000 码点查询 × 20 条规则（合计 60 词），ruleRight 20 次取中位数 < 5 ms", () => {
+test("性能守门：2000 码点查询 × 20 条规则（合计 60 词），applyKeywordRule 20 次取中位数 < 5 ms", () => {
   // 每个词在查询里反复出现、边界都不合格，逼 indexOf 循环走到底
   const query = "xab".repeat(667).slice(0, 2000);
   const rules = Array.from({ length: 20 }, (_, i) => W(`r${i + 1}`, ["ab", `ab${i}`, "xa"], { engine: "ec" }));

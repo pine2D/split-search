@@ -1,7 +1,7 @@
 // 触发处理页：解析 go.html?u=<原始网址>，判定分屏动作并执行。只做编排。
 import { extractOriginalUrl, parseTrigger, expandTemplate, stripMarker, replaceQuery } from "./lib/trigger.js";
 import { decideFor } from "./lib/split-decision.js";
-import { ruleRight } from "./lib/right-rules.js";
+import { applyKeywordRule } from "./lib/keyword-rules.js";
 import { validateTemplate } from "./lib/engines.js";
 import { loadConfig } from "./chrome/config-store.js";
 import { ACTIONS, leaveTab } from "./chrome/split-actions.js";
@@ -132,13 +132,13 @@ async function main() {
     return;
   }
 
-  // 关键词规则只换默认组合的右侧（lib/right-rules.js 的 ruleRight）；规则出任何错都退回 _ss 原来的右侧，
+  // 默认组合命中的规则可换右侧引擎，也可为两侧去词。出错时保留原查询和 _ss 指定的右侧，
   // 不落进下面的“只开左侧”。日志不记命中的规则、词或查询
   let right = parsed.right;
   let rightUrl = null;
   let auto = null;
   try {
-    const pick = ruleRight(cfg, { leftId: left.id, rightId: right.id, query });
+    const pick = applyKeywordRule(cfg, { leftId: left.id, rightId: right.id, query });
     if (pick) {
       // 用临时变量算，全部成功才提交；去词时左侧只改查询参数（路径型模板没有参数，replaceQuery 会抛错，整条规则不生效）
       let nextLeft = leftUrl;
@@ -146,7 +146,7 @@ async function main() {
         nextLeft = stripMarker(replaceQuery(original, validateTemplate(left.url).leftParam, pick.query));
       }
       // engine 为 null：命中的规则不换右侧（keep 或引擎就是当前右侧）
-      const nextRight = pick.engine ?? null;
+      const nextRight = pick.engine;
       const nextRightUrl = nextRight ? expandTemplate(nextRight.url, pick.query) : null;
       leftUrl = nextLeft;
       query = pick.query;
