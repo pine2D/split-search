@@ -1,13 +1,13 @@
 // 设置页顶部的“开始使用”卡（#setup）：先试用工具栏或示例，再按需配置地址栏。
-// 显示哪几步见 lib/setup-state.js。完成由 go.html 判定并写 storage.local 的 setupDone（chrome/setup-store.js），
+// 显示哪几步见 lib/setup-state.js。go.html 将真实触发成功的标记写入 storage.local 的 setupDone（chrome/setup-store.js），
 // 设置页开着、关着都一样；这里只读它、监听它的变化。“试搜示例”打开的标签 id 记进 storage.session 的 setupTryTabs，
-// go.html 据此不把它算成完成（它绕过了用户的网站搜索设置）。
+// go.html 据此排除示例搜索（它绕过了用户的网站搜索设置）。
 import { tryBuildTriggerTemplate, expandTemplate } from "../lib/trigger.js";
 import { setupView } from "../lib/setup-state.js";
 import { safeArgs } from "../lib/safe-error.js";
 import { acceptRevealSetup, isRevealSetup } from "../lib/messages.js";
 import { routeFromHash } from "../lib/options-route.js";
-import { DONE_KEY, readSetupDone, rememberTryTab } from "../chrome/setup-store.js";
+import { TRIGGER_SUCCESS_KEY, readTriggerSuccess, rememberTryTab } from "../chrome/setup-store.js";
 import { h, ht, notify, errorText, authButton } from "./ui.js";
 import { urlBox, leftWarn, revealGuideSteps, searchSettingsControl } from "./guide.js";
 import { showTab, plainLeft } from "./tabs.js";
@@ -17,9 +17,9 @@ import { icon } from "../ui/icons.js";
 const log = (...args) => console.error("[split-search]", ...safeArgs(args));
 const info = (...args) => console.info("[split-search]", ...safeArgs(args));
 
-let setupDone = false;
-let doneVersion = 0;        // onChanged 改过 setupDone 就加一：读存储的结果比它旧时不覆盖
-let justCompleted = false;  // 本页看到 setupDone 变成 true：卡片换成一句完成确认，重新打开设置页才消失
+let hasSuccessfulTrigger = false;
+let triggerVersion = 0;    // onChanged 更新状态后，忽略更早发起的读取
+let showTriggerConfirmation = false; // 只在收到首次成功通知的设置页显示确认
 let lastLeft = null;        // 上次渲染时的 { id, granted }，用来播报“左侧授权被取消”
 let rerender = () => {};
 let selfTabId = null;       // 本页所在标签：弹窗的 reveal-setup 只给它选中的那个设置页
@@ -28,10 +28,10 @@ let selfTabRead = false;    // 那次读取已结束（读失败时 selfTabId �
 
 // ---- 状态 ----
 
-export async function loadSetupDone() {
-  const v = doneVersion;
-  const value = await readSetupDone(); // 读不出来是 null：保留现状
-  if (value !== null && v === doneVersion) setupDone = value;
+export async function loadTriggerSuccess() {
+  const version = triggerVersion;
+  const value = await readTriggerSuccess(); // 读不出来是 null：保留现状
+  if (value !== null && version === triggerVersion) hasSuccessfulTrigger = value;
 }
 
 // tabs.create 返回后立刻记下标签 id。go.html 要等这个标签完成重定向、加载、读配置、建好右侧并复核之后才读 setupTryTabs，
@@ -48,12 +48,12 @@ async function tryIt(url) {
 }
 
 function onLocal(changes) {
-  if (!(DONE_KEY in changes)) return;
-  const now = changes[DONE_KEY].newValue === true;
-  doneVersion++;
-  if (now === setupDone) return;
-  setupDone = now;
-  justCompleted = now;
+  if (!(TRIGGER_SUCCESS_KEY in changes)) return;
+  const now = changes[TRIGGER_SUCCESS_KEY].newValue === true;
+  triggerVersion++;
+  if (now === hasSuccessfulTrigger) return;
+  hasSuccessfulTrigger = now;
+  showTriggerConfirmation = now;
   if (now) notify(t("setup_done_notice"));
   rerender();
 }
@@ -184,7 +184,7 @@ export function renderSetup(el, { cfg, byId, granted }) {
   const [left, right] = cfg.defaultPair.map(id => byId.get(id));
   const leftGranted = !!left && granted.get(left.id) === true;
   announce(left, leftGranted);
-  const v = setupView({ leftGranted, setupDone, justCompleted });
+  const v = setupView({ leftGranted, hasSuccessfulTrigger, showTriggerConfirmation });
   const info = { left, url: tryBuildTriggerTemplate(left, right), canCompare: cfg.engines.length > 1 };
   let nodes = [];
   if (!left && v.mode !== "hidden" && v.mode !== "done") {

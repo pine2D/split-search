@@ -10,7 +10,7 @@ import { splitWindowType } from "../lib/window-kind.js";
 import { showComplete } from "./complete.js";
 import { showRuleNote } from "./rule-note.js";
 import { buildPairPanes, showIdle, hideIdle, renderShortcut, readSetupState, bindIdle } from "./idle.js";
-import { DONE_KEY } from "../chrome/setup-store.js";
+import { TRIGGER_SUCCESS_KEY } from "../chrome/setup-store.js";
 import { normalizeLocalePref } from "../lib/i18n.js";
 import { initI18n, applyI18n, setLocale, setI18nText } from "../chrome/i18n.js";
 import { safeArgs } from "../lib/safe-error.js";
@@ -32,7 +32,7 @@ async function targetTab() {
 }
 
 // 返回 { mode, pair, match, cfg, tab, setup }，mode 见 popupMode："pair"（本扩展的一对）、"complete"（补成分屏）、
-// "not-ours"（说明与按设置进度分档的引导，见 idle.js；只有这时才读 setup：左侧授权与 setupDone）；没有目标标签返回 null。不是本扩展的一对时才读窗口（带 populate，区分 PiP）和识别结果页：
+// "not-ours"（说明与按设置进度分档的引导，见 idle.js；只有这时才读 setup：左侧授权与真实触发记录）；没有目标标签返回 null。不是本扩展的一对时才读窗口（带 populate，区分 PiP）和识别结果页：
 // tab.url 只在用户点了图标（activeTab）或引擎已授权时读得到，读不到就识别不出。读取失败照常抛出，由调用方记日志。
 async function loadState() {
   const tab = await targetTab();
@@ -197,9 +197,9 @@ $("open-options").addEventListener("click", () => {
   Promise.resolve().then(() => chrome.runtime.openOptionsPage()).catch((err) => log("popup: openOptionsPage failed", err));
 });
 
-// 设置页改了语言或引擎：跟着切换语言并重绘；设置完成（storage.local 的 setupDone）或授权变了也重绘（分屏外的档位跟着变）
+// 设置页改了语言或引擎：跟着切换语言并重绘；首次真实触发成功（storage.local 的 setupDone）或授权变了也重绘（分屏外的档位跟着变）
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && DONE_KEY in changes) {
+  if (area === "local" && TRIGGER_SUCCESS_KEY in changes) {
     render();
     return;
   }

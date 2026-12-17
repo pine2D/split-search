@@ -8,7 +8,7 @@ import { isNarrow } from "../lib/narrow.js";
 import { expandTemplate } from "../lib/trigger.js";
 import { loadConfig } from "./config-store.js";
 import { inspectTab } from "./split-state.js";
-import { openRight } from "./split-actions.js";
+import { openRightPair } from "./split-actions.js";
 import { safeArgs } from "../lib/safe-error.js";
 
 const log = (...args) => console.error("[split-search]", ...safeArgs(args));
@@ -45,7 +45,7 @@ export async function handleCompleteMessage(msg, sender) {
   if (splitViewId !== -1 || ownership === "own") return rejected("not_results_page");
   const right = cfg.engines.find(e => e.id === v.engineId);
   try {
-    const mode = await openRight(tab, expandTemplate(right.url, match.query), isNarrow(win.width, cfg.narrowFallback), {
+    const { mode } = await openRightPair(tab, expandTemplate(right.url, match.query), isNarrow(win.width, cfg.narrowFallback), {
       leftId: match.engine.id, rightId: right.id, query: match.query,
     });
     return { ok: true, mode };

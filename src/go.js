@@ -7,7 +7,7 @@ import { loadConfig } from "./chrome/config-store.js";
 import { ACTIONS, leaveTab } from "./chrome/split-actions.js";
 import { inspectTab } from "./chrome/split-state.js";
 import { withPairLock } from "./chrome/pair-lock.js";
-import { noteSetupPair } from "./chrome/setup-store.js";
+import { noteSearchPair } from "./chrome/setup-store.js";
 import { openOptionsTab } from "./chrome/options-page.js";
 import { errorTab } from "./lib/options-route.js";
 import { initI18n, applyI18n, setI18nText } from "./chrome/i18n.js";
@@ -77,9 +77,9 @@ async function split(narrowEnabled, { left, right, query, auto }, leftUrl, right
     });
     return { ctx, outcome };
   });
-  // 写成了一对搜索记录：经 lib/setup-state.js 判定后写 setupDone（“开始使用”卡完成）。
-  // 跳转前做（跳转会中断它）；noteSetupPair 从不抛错、最多等 500 ms，不影响分屏流程
-  if (outcome.pair) await noteSetupPair([ctx.tab.id, ...outcome.pair]);
+  // 只有写成一对搜索记录才检查是否为真实触发，试搜示例不计入。
+  // 跳转前做（跳转会中断它）；noteSearchPair 从不抛错、最多等 500 ms，不影响分屏流程
+  if (outcome.pair) await noteSearchPair([ctx.tab.id, ...outcome.pair]);
   if (!outcome.leave) {
     location.replace(outcome.replaceWith);
   } else if (await leaveTab(ctx.tab) === "kept") {

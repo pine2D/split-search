@@ -11,7 +11,7 @@ import { renderRules, setupRuleDialog } from "./rules.js";
 import { setupCatalogDialog, refreshCatalog } from "./catalog.js";
 import { renderShortcut, renderCycleList, SHORTCUT_BUTTON_ID } from "./shortcut.js";
 import { renderTriggers, renderGuideSteps, setupGuide, revealGenerator } from "./guide.js";
-import { renderSetup, loadSetupDone, initSetup, listenReveal, revealSetup, requestReveal } from "./setup.js";
+import { renderSetup, loadTriggerSuccess, initSetup, listenReveal, revealSetup, requestReveal } from "./setup.js";
 import { initTabs, routeOnce, setTabFlag, focusIn } from "./tabs.js";
 import { applyRichText, renderLangPicker } from "./locale-ui.js";
 import { initI18n, applyI18n, setLocale, currentPref, currentLocale, t } from "../chrome/i18n.js";
@@ -116,7 +116,7 @@ async function render() {
   }
   await localeSwitch;
   const all = [...cfg.engines, ...cfg.hidden];
-  const [grants] = await Promise.all([Promise.all(all.map(async e => [e.id, await isGranted(e)])), loadSetupDone()]);
+  const [grants] = await Promise.all([Promise.all(all.map(async e => [e.id, await isGranted(e)])), loadTriggerSuccess()]);
   const granted = new Map(grants);
   if (seq !== renderSeq) return; // 已有更新的渲染
   for (const id of attention) if (granted.get(id)) attention.delete(id);

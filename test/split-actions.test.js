@@ -2,7 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   ACTIONS, createPaired, openNew, reuse, join, openForeign, openInOtherWindow, leaveTab, lastSplitWindow,
-  openRight, confirmedSplitViewId,
+  openRightPair, confirmedSplitViewId,
 } from "../src/chrome/split-actions.js";
 
 // 最小 chrome 桩：按顺序记录调用。fail.<name> 为 true 时对应调用抛错；
@@ -502,7 +502,7 @@ test("other-window：只有 PiP → 新建普通窗口，不在 PiP 里建标签
   assert.ok(!calls.some(c => c[0] === "windows.update"));
 });
 
-// ---- v0.4 记录角色（W1）：openRight 的返回值与角色参数、refreshPair 整对改写成搜索对 ----
+// ---- v0.4 记录角色（W1）：openRightPair 的返回值与角色参数、refreshPair 整对改写成搜索对 ----
 test("reuse：在查询对的 page 一侧运行 → 只更新对侧一次，两条记录都改写成 search、不带 input", async () => {
   const page = { peer: 2, splitViewId: 55, mode: "split", role: "page", input: "text", engine: "", query: "sel" };
   const lookup = { peer: 1, splitViewId: 55, mode: "split", role: "lookup", input: "text", engine: "bing", query: "sel" };
@@ -521,39 +521,48 @@ test("reuse：在查询对的 page 一侧运行 → 只更新对侧一次，两�
 const T = { id: 1, index: 3, windowId: 9 };
 const lookupIds = { leftId: "", rightId: "bing", query: "x", roleA: "page", roleB: "lookup", input: "text" };
 
-test("openRight：splitWithTabId 成功且复核一致 → \"split\"，按 roleA/roleB/input 写查询对记录", async () => {
-  assert.equal(await openRight(T, R, false, lookupIds), "split");
+test("openRightPair：splitWithTabId 成功且复核一致 → \"split\"，按 roleA/roleB/input 写查询对记录", async () => {
+  assert.deepEqual(await openRightPair(T, R, false, lookupIds), { mode: "split", pair: [1, 100] });
   assert.deepEqual(calls[0], ["tabs.create", { url: R, index: 4, windowId: 9, active: false, splitWithTabId: 1 }]);
   assert.deepEqual(session.get("split:1"), rec(100, "", { role: "page", input: "text" }));
   assert.deepEqual(session.get("split:100"), rec(1, "bing", { role: "lookup", input: "text" }));
 });
 
-test("openRight：窄窗口 + active:true → tabs.create 带 active:true、不带 splitWithTabId，返回 \"adjacent\" 并写 adjacent 记录", async () => {
-  assert.equal(await openRight(T, R, true, { ...lookupIds, active: true }), "adjacent");
+test("openRightPair：窄窗口 + active:true → tabs.create 带 active:true、不带 splitWithTabId，返回 \"adjacent\" 并写 adjacent 记录", async () => {
+  assert.deepEqual(await openRightPair(T, R, true, { ...lookupIds, active: true }), { mode: "adjacent", pair: [1, 100] });
   assert.deepEqual(calls[0], ["tabs.create", { url: R, index: 4, windowId: 9, active: true }]);
   const adj = { mode: "adjacent", splitViewId: -1 };
   assert.deepEqual(session.get("split:1"), rec(100, "", { ...adj, role: "page", input: "text" }));
   assert.deepEqual(session.get("split:100"), rec(1, "bing", { ...adj, role: "lookup", input: "text" }));
 });
 
-test("openRight：splitWithTabId 抛错（退化成普通标签）→ \"plain\"，不写记录", async () => {
+test("openRightPair：splitWithTabId 抛错（退化成普通标签）→ \"plain\"，不写记录", async () => {
   installChrome({ createSplit: true });
-  assert.equal(await openRight(T, R, false, lookupIds), "plain");
+  assert.deepEqual(await openRightPair(T, R, false, lookupIds), { mode: "plain", pair: null });
   assert.equal(names().filter(n => n === "tabs.create").length, 2);
   assert.ok(!names().includes("session.set"));
   assert.equal(session.size, 0);
 });
 
-test("openRight：复核两次都不一致 → \"plain\"，不写记录", async () => {
+test("openRightPair：复核两次都不一致 → \"plain\"，不写记录", async () => {
   installChrome({}, { getSplitViewId: -1 });
-  assert.equal(await openRight(T, R, false, { leftId: "kagi", rightId: "google", query: "x" }), "plain");
+  assert.deepEqual(await openRightPair(T, R, false, { leftId: "kagi", rightId: "google", query: "x" }), { mode: "plain", pair: null });
   assert.ok(!names().includes("session.set"));
 });
 
-test("openRight：不传角色时写搜索对（role search，没有 input）", async () => {
-  assert.equal(await openRight(T, R, false, { leftId: "kagi", rightId: "google", query: "x" }), "split");
+test("openRightPair：不传角色时写搜索对（role search，没有 input）", async () => {
+  assert.deepEqual(await openRightPair(T, R, false, { leftId: "kagi", rightId: "google", query: "x" }), { mode: "split", pair: [1, 100] });
   assert.deepEqual(session.get("split:1"), rec(100, "kagi"));
   assert.deepEqual(session.get("split:100"), rec(1, "google"));
+});
+
+test("openRightPair：记录写入失败时保留实际打开方式，但不返回标签 id", async () => {
+  for (const [narrow, mode] of [[false, "split"], [true, "adjacent"]]) {
+    installChrome({ session: true });
+    assert.deepEqual(await openRightPair(T, R, narrow, lookupIds), { mode, pair: null });
+    assert.ok(names().includes("session.set"));
+    assert.equal(session.size, 0);
+  }
 });
 
 test("confirmedSplitViewId：两个标签读到同一个 splitViewId → 返回它；读到 -1 → -1", async () => {
@@ -562,7 +571,7 @@ test("confirmedSplitViewId：两个标签读到同一个 splitViewId → 返回�
   assert.equal(await confirmedSplitViewId(1, 2), -1);
 });
 
-// ---- “开始使用”完成判定用的 pair：只有记录确实写进 storage.session 才带 ----
+// ---- 判定真实触发用的 pair：只有记录确实写进 storage.session 才带 ----
 
 test("pair：记录写入失败（session.set 抛错）时 new、foreign、reuse 都不带 pair", async () => {
   installChrome({ session: true });

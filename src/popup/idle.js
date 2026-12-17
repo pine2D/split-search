@@ -8,7 +8,7 @@ import { REVEAL_SETUP } from "../lib/messages.js";
 import { safeArgs } from "../lib/safe-error.js";
 import { t, setI18nText } from "../chrome/i18n.js";
 import { currentShortcut, openShortcutsPage } from "../chrome/shortcuts.js";
-import { readSetupDone } from "../chrome/setup-store.js";
+import { readTriggerSuccess } from "../chrome/setup-store.js";
 import { findOptionsTab } from "../chrome/options-page.js"; // 已开的设置页：优先弹窗所在窗口里的，其次第一个
 
 const $ = (id) => document.getElementById(id);
@@ -48,10 +48,10 @@ async function leftGranted(cfg) {
   }
 }
 
-// 分屏外显示哪一档要用的两项：{ leftGranted, setupDone }，读不出来的是 null（idleView 按 ready 处理）
+// 分屏外显示哪一档要用的两项：{ leftGranted, hasSuccessfulTrigger }，读不出来的是 null（idleView 按 ready 处理）
 export async function readSetupState(cfg) {
-  const [granted, setupDone] = await Promise.all([leftGranted(cfg), readSetupDone()]);
-  return { leftGranted: granted, setupDone };
+  const [granted, hasSuccessfulTrigger] = await Promise.all([leftGranted(cfg), readTriggerSuccess()]);
+  return { leftGranted: granted, hasSuccessfulTrigger };
 }
 
 function createSetup() {

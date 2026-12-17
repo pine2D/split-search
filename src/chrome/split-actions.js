@@ -2,7 +2,7 @@
 // 每个分支返回当前标签接下来该做什么：
 //   { replaceWith: url }  当前标签 location.replace(url)
 //   { leave: true }       当前标签回到之前的页面（history.back 或关闭），由 go.js 执行
-// 写成了一对搜索记录时另带 pair: [甲, 乙]（这一对的两个标签 id），go.js 据此判定“开始使用”是否完成。
+// 写成了一对搜索记录时另带 pair: [甲, 乙]（这一对的两个标签 id），go.js 据此判定是否记录首次真实触发。
 // 分支内的关键 chrome 调用失败时直接抛出，由 go.js 兜底打开左侧搜索。
 import { sideOf } from "../lib/split-decision.js";
 import { isNarrow } from "../lib/narrow.js";
@@ -52,33 +52,19 @@ export async function createPaired(url, withTab, { split = true, active = false 
   return { tab, splitViewId: await confirmedSplitViewId(withTab.id, tab.id) };
 }
 
-// 新建的一对写记录：真分屏写 split；窄窗口降级（adjacent）写 adjacent 记录；
-// 想分屏却退化成普通标签时不写。left 显示 leftId、角色 roleA，right 显示 rightId、角色 roleB；
-// input 只有查询对（page/lookup）才传；auto（关键词规则的 { rule, base }，只有 go.html 传）写在右侧。
-// 返回 { mode, written }：mode 是写下的 mode，没写是 "plain"；written 表示记录确实写进了 storage.session。
-async function recordNewPair(left, paired, { leftId, rightId, query, roleA, roleB, input, auto }, adjacent) {
-  if (paired.splitViewId === -1 && !adjacent) return { mode: "plain", written: false };
-  const mode = adjacent ? "adjacent" : "split";
+// 在 left 右侧打开标签。go.html 和工具栏默认创建搜索对，右键查询传 page/lookup 和 input。
+// mode 表示实际打开方式。只有会话记录写入成功时，pair 才带两侧的标签 id。
+// 关键词规则的 auto 标记只写在右侧，active 控制是否激活新标签。
+export async function openRightPair(left, rightUrl, narrow,
+  { leftId, rightId, query, roleA = "search", roleB = "search", input, active = false, auto }) {
+  const { tab, splitViewId } = await createPaired(rightUrl, left, { split: !narrow, active });
+  if (!narrow && splitViewId === -1) return { mode: "plain", pair: null };
+  const mode = narrow ? "adjacent" : "split";
   const written = await writePair({
-    a: left.id, b: paired.tab.id, splitViewId: paired.splitViewId, mode,
+    a: left.id, b: tab.id, splitViewId, mode,
     engineA: leftId, engineB: rightId, query, roleA, roleB, input, autoB: auto,
   });
-  return { mode, written };
-}
-
-// 同 openRight，另返回写成的一对：{ mode, pair: [left.id, 右侧标签 id] | null }
-async function openRightPair(left, rightUrl, narrow,
-  { leftId, rightId, query, roleA = "search", roleB = "search", input, active = false, auto }) {
-  const paired = await createPaired(rightUrl, left, { split: !narrow, active });
-  const { mode, written } = await recordNewPair(left, paired, { leftId, rightId, query, roleA, roleB, input, auto }, narrow);
-  return { mode, pair: written ? [left.id, paired.tab.id] : null };
-}
-
-// 在 left 右侧新建右侧标签并记录；窄窗口时不分屏，改记相邻对。go.html 和 ⑦ 用搜索对的角色（缺省），
-// ② ⑧ 传 page/lookup 与 input；active 为 true 时新标签切到前台。
-// 返回 "split"（建成分屏）、"adjacent"（窄窗口，相邻对）或 "plain"（想分屏却退化成普通标签，不写记录）。
-export async function openRight(left, rightUrl, narrow, opts) {
-  return (await openRightPair(left, rightUrl, narrow, opts)).mode;
+  return { mode, pair: written ? [left.id, tab.id] : null };
 }
 
 const withPair = (out, pair) => (pair ? { ...out, pair } : out);

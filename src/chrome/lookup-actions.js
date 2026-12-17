@@ -13,7 +13,7 @@ import { engineById } from "../lib/engines.js";
 import { expandTemplate } from "../lib/trigger.js";
 import { loadConfig } from "./config-store.js";
 import { inspectTab, writePair, clearPair } from "./split-state.js";
-import { openRight, confirmedSplitViewId, lastSplitWindow } from "./split-actions.js";
+import { openRightPair, confirmedSplitViewId, lastSplitWindow } from "./split-actions.js";
 import { safeArgs } from "../lib/safe-error.js";
 
 const log = (...args) => console.error("[split-search]", ...safeArgs(args));
@@ -35,7 +35,7 @@ function writeLookupPair(ctx, peerId, splitViewId, mode) {
 // 第 8 行：宽窗口与当前标签组成分屏（新标签在后台），窄窗口开相邻标签并激活
 function openNewPair(ctx) {
   const { tab, url, narrow, engine, query, input } = ctx;
-  return openRight(tab, url, narrow, {
+  return openRightPair(tab, url, narrow, {
     leftId: "", rightId: engine.id, query, roleA: "page", roleB: "lookup", input, active: narrow,
   });
 }

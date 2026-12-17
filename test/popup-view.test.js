@@ -138,39 +138,39 @@ test("resolveSwitchEngine：搜索对点了当前左侧引擎（弹窗没显示�
   const search = { kind: "search", query: "q", source: { engineId: "google" }, target: { engineId: "bing" } };
   assert.equal(resolveSwitchEngine(search, cfg, "google"), null);
   assert.equal(resolveSwitchEngine(search, cfg, "ddg").id, "ddg");
-  // 查询对的左侧是网页：哪个文字引擎都能选
+  // 文字查询对的 source 是原网页，所有可见文字引擎都能选
   const lookup = { kind: "text", query: "q", source: { engineId: "" }, target: { engineId: "bing" } };
   assert.equal(resolveSwitchEngine(lookup, cfg, "google").id, "google");
   assert.equal(resolveSwitchEngine(null, cfg, "ddg"), null);
 });
 
-test("idleView：默认组合左侧没授权 → setup（完成设置是主按钮，不显示快捷键和“打开设置”，不列默认组合）", () => {
-  for (const setupDone of [false, null]) {
-    assert.deepEqual(idleView({ leftGranted: false, setupDone }),
-      { tier: "setup", regrant: false, notOurs: false, tryHint: false, setupButton: true, setupLink: false, pair: false, footer: false }, String(setupDone));
+test("idleView：默认组合左侧未授权 → setup（显示设置按钮，隐藏默认组合和页脚）", () => {
+  for (const hasSuccessfulTrigger of [false, null]) {
+    assert.deepEqual(idleView({ leftGranted: false, hasSuccessfulTrigger }),
+      { tier: "setup", regrant: false, notOurs: false, tryHint: false, setupButton: true, setupLink: false, pair: false, footer: false }, String(hasSuccessfulTrigger));
   }
 });
 
-test("idleView：完成过设置（setupDone 为 true）但左侧授权没了 → 仍是 setup 档，regrant 为 true（弹窗换成“已无权访问”的说法）", () => {
-  assert.deepEqual(idleView({ leftGranted: false, setupDone: true }),
+test("idleView：曾成功触发搜索但左侧授权没了 → 仍是 setup 档，regrant 为 true（弹窗换成“已无权访问”的说法）", () => {
+  assert.deepEqual(idleView({ leftGranted: false, hasSuccessfulTrigger: true }),
     { tier: "setup", regrant: true, notOurs: false, tryHint: false, setupButton: true, setupLink: false, pair: false, footer: false });
 });
 
-test("idleView：左侧已授权、setupDone 不是 true → try（试试看 + 去第 2 步的次级入口）", () => {
-  assert.deepEqual(idleView({ leftGranted: true, setupDone: false }),
+test("idleView：左侧已授权、尚未成功触发 → try（显示设置步骤入口）", () => {
+  assert.deepEqual(idleView({ leftGranted: true, hasSuccessfulTrigger: false }),
     { tier: "try", regrant: false, notOurs: true, tryHint: true, setupButton: false, setupLink: true, pair: true, footer: true });
 });
 
-test("idleView：setupDone 为 true → ready（与 v0.3 相同）", () => {
-  assert.deepEqual(idleView({ leftGranted: true, setupDone: true }),
+test("idleView：左侧已授权、曾成功触发 → ready（省去设置步骤入口）", () => {
+  assert.deepEqual(idleView({ leftGranted: true, hasSuccessfulTrigger: true }),
     { tier: "ready", regrant: false, notOurs: true, tryHint: true, setupButton: false, setupLink: false, pair: true, footer: true });
 });
 
-test("idleView：读不出授权或 setupDone（null、缺省）按 ready 处理，不吓用户", () => {
-  const ready = idleView({ leftGranted: true, setupDone: true });
-  assert.deepEqual(idleView({ leftGranted: null, setupDone: false }), ready);
-  assert.deepEqual(idleView({ leftGranted: null, setupDone: null }), ready);
-  assert.deepEqual(idleView({ leftGranted: true, setupDone: null }), ready);
+test("idleView：授权状态未知，或已授权但读不到触发记录 → ready", () => {
+  const ready = idleView({ leftGranted: true, hasSuccessfulTrigger: true });
+  assert.deepEqual(idleView({ leftGranted: null, hasSuccessfulTrigger: false }), ready);
+  assert.deepEqual(idleView({ leftGranted: null, hasSuccessfulTrigger: null }), ready);
+  assert.deepEqual(idleView({ leftGranted: true, hasSuccessfulTrigger: null }), ready);
   assert.deepEqual(idleView({}), ready);
   assert.deepEqual(idleView(), ready);
 });

@@ -85,13 +85,13 @@ export function completeView(match, engines) {
 // setup：默认组合左侧没授权 → 显示试用或添加引擎的说明和“打开设置”按钮；
 // try：左侧已授权、尚未记录真实触发的一对 → 显示地址栏用法、设置步骤入口、默认组合和快捷键；
 // ready：已记录真实触发的一对 → 省去设置步骤入口。
-// regrant：setup 档里 setupDone 为 true（完成过设置、左侧授权后来没了，设置页显示的是“需要授权”）→ 弹窗换成“已无权访问”的说法，按钮不变。
-// leftGranted、setupDone 读不出来（null 或缺省）时按 ready 处理：不拿可能不对的状态吓用户。
-export function idleView({ leftGranted = null, setupDone = null } = {}) {
+// regrant：曾成功触发搜索，左侧授权后来没了。弹窗显示“已无权访问”，按钮不变。
+// 左侧明确未授权时优先显示 setup。其余情况只有明确已授权且尚未成功触发才显示 try，读取失败按 ready 处理。
+export function idleView({ leftGranted = null, hasSuccessfulTrigger = null } = {}) {
   const tier = leftGranted === false ? "setup"
-    : leftGranted === true && setupDone === false ? "try"
+    : leftGranted === true && hasSuccessfulTrigger === false ? "try"
     : "ready";
   const setup = tier === "setup";
-  return { tier, regrant: setup && setupDone === true, notOurs: !setup, tryHint: !setup, setupButton: setup,
+  return { tier, regrant: setup && hasSuccessfulTrigger === true, notOurs: !setup, tryHint: !setup, setupButton: setup,
     setupLink: tier === "try", pair: !setup, footer: !setup };
 }
