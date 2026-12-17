@@ -1,6 +1,6 @@
 // v0.3 自动步骤 T16（spec 3.8 V1）：分屏记录绑定 splitViewId。
 // (a) 记录形状；(b) 拆开再拼回去后连续触发两次都判“不是”（失效记录保留）；(c) tabs.move 对调后仍复用；(d) 关标签清记录、不误删对侧的新配对；
-// (e) 重启后另一侧停在引擎的非搜索路径，兜底判“不是”。重启沿用 T5 的做法（ctx.restartBrowser）。
+// (e) 重启后另一侧停在引擎的非搜索路径，无记录时保留原分屏。重启沿用 T5 的做法（ctx.restartBrowser）。
 import { isDeepStrictEqual } from "node:util";
 import { HOSTS } from "../config.mjs";
 import { splitPairs, engineA, siteX, nonce, navigate, waitState, waitTarget, summarize } from "./util.mjs";
@@ -18,7 +18,7 @@ const shape = ctx => sub("(a) 触发后两条记录形状正确、splitViewId �
   return verdict(p, `标签 ${ids(pair)} 互指，splitViewId ${pair[0].splitViewId}，mode split，engine ea / eb，query “${queryOf(q)}”`);
 });
 
-// 拼回去之后连续触发两次都判“不是”：第一次之后失效记录仍保留（仍互指、仍是旧 splitViewId），第二次不会落到兜底
+// 拼回去之后连续触发两次都判“不是”：第一次之后失效记录仍保留（仍互指、仍是旧 splitViewId），第二次仍判失效
 const rejoin = ctx => sub("(b) 拆开再拼回去后连续触发两次：都判“不是”，走 foreign", async () => {
   const q = "t16+rejoin";
   const { pair } = await pairOn(ctx, q);
@@ -112,15 +112,15 @@ const reboot = ctx => sub("(e) 重启后另一侧停在引擎的非搜索路径�
   const left = engineA(ctx.port, q);
   let back;
   try { back = await waitState(ctx, st => restoredPair(st, left, about), `重启后恢复分屏 ${left} ｜ ${about}`, { timeoutMs: 30000 }); }
-  catch (e) { return { status: "skip", detail: `重启后分屏没有恢复，无法验证兜底（${e.message}）` }; }
+  catch (e) { return { status: "skip", detail: `重启后分屏没有恢复，无法验证无记录时的行为（${e.message}）` }; }
   const recs = await readRecords(ctx, back.map(t => t.id));
-  if (Object.values(recs).some(v => v !== undefined)) return { status: "skip", detail: `重启后 storage.session 仍有记录（${JSON.stringify(recs)}），走不到兜底` };
+  if (Object.values(recs).some(v => v !== undefined)) return { status: "skip", detail: `重启后 storage.session 仍有记录（${JSON.stringify(recs)}），无法验证无记录时的行为` };
   const r = await expectForeign(ctx, back[0], back[1], "t16+boot2");
   return verdict(r.problems, `恢复的分屏 ${ids(back)}（右侧停在 ${about}）没有记录；触发后新开一对 ${ids(r.now)}，原来两个标签未被改写`);
 });
 
 const T16 = {
-  id: "T16", title: "分屏记录绑定 splitViewId：形状、拆开再拼回、对调、清理、重启兜底（自动判定）", kind: "auto", needs: [],
+  id: "T16", title: "分屏记录绑定 splitViewId：形状、拆开再拼回、对调、清理、重启后不复用（自动判定）", kind: "auto", needs: [],
   timeoutMs: 180000, restarts: true,
   async run(ctx) {
     return summarize([await shape(ctx), await rejoin(ctx), await swap(ctx), await cleanup(ctx), await reboot(ctx)]);

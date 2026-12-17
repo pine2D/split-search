@@ -2,7 +2,8 @@
 // T24（xauto，真实右键，v04-guard-x.mjs）测右键路径 (a)(b)(c)(g) 与可选的 (d') 快捷键、(i) 无痕。
 // 每个子项给不该被动的标签写页面标记，结束时按 CDP 网址与标记核对（guardProblems）：网址相同但页面重载过，标记就没了。
 // 查询对用 auto 办法构造（makeQueryPair：扩展页里 tabs.create({ splitWithTabId }) 再写 page/lookup 记录），不经真实右键；
-// 网页一侧在 page-u（没有授权的 host），扩展读不到它的网址，一律从 CDP 读。
+// 网页一侧默认在未授权的 page-u，(h) 改用模拟引擎的结果页。测试从 CDP 读取网页网址。
+import { recordKey } from "../../../src/lib/split-owner.js";
 import { expandTemplate } from "../../../src/lib/trigger.js";
 import { resetTabs, navigate, waitState, waitTarget, evalIn, findPair, expectPair, trigger, nonce, sleep, summarize } from "./util.mjs";
 import { verdict, readRecords, checkPairRecords, queryOf, ids } from "./v03-lib.mjs";
@@ -176,29 +177,32 @@ const pageTrigger = ctx => subInfra("(f) 网页一侧导航到触发网址：go.
   return verdict(p, `网页 ${P.id} 上触发 ${q}：${ids(pair)} 就地换成 A ｜ B，标签数 ${n0} 不变，两条记录都是 search`);
 });
 
-// (h) 兜底不覆盖：网页一侧像搜索页、两侧都没有记录（判 fallback-own），查询一侧触发 → foreign
-const fallbackForeign = (name, pageUrlOf) => ctx => subInfra(name, async () => {
+// (h) 即使网页一侧是搜索结果页，两侧都没有记录时从查询一侧触发仍走 foreign。
+const unrecordedSplit = (name, pageUrlOf) => ctx => subInfra(name, async () => {
   const sc = await queryScene(ctx, "thfall", { pageUrl: pageUrlOf(ctx.port) });
   const { P, L } = sc;
-  await ctx.ext.eval("chrome.storage.session.clear().then(() => true)");
+  const pairIds = [P.id, L.id];
+  await ctx.ext.eval(`chrome.storage.session.remove(${J(pairIds.map(recordKey))}).then(() => true)`);
+  const records = await readRecords(ctx, pairIds);
+  if (Object.values(records).some(r => r !== undefined)) return { status: "fail", detail: "原分屏仍有配对记录" };
   const own = await ownershipOf(ctx, L.id);
-  if (own !== "fallback-own") return { status: "fail", detail: `前提不成立：清空 storage.session 后查询一侧应判 fallback-own（网页 ${P.url} 像搜索页），实际 ${own}` };
+  if (own !== "none") return { status: "fail", detail: `无记录时应判 none，实际 ${own}` };
   const guard = [P, sc.base];
   const before = await guardTabs(ctx, guard);
   const q = `th2+${nonce()}`;
-  const r = await foreignOn(ctx, L, [P.id, L.id], q);
+  const r = await foreignOn(ctx, L, pairIds, q);
   const p = [...r.problems, ...await guardCheck(ctx, guard, before)];
-  return verdict(p, `网页 ${P.url}，两侧没有记录（判 fallback-own）；查询标签 ${L.id} 上触发 ${q}：在旁边新开 ${ids(r.now)}，查询标签回到原网址，网页网址与标记不变`);
+  return verdict(p, `网页 ${P.url}，两侧都没有记录；查询标签 ${L.id} 上触发 ${q}：在旁边新开 ${ids(r.now)}，查询标签回到原网址，网页网址与标记不变`);
 });
 
 const T23 = {
-  id: "T23", title: "不覆盖用户页面（go.html 与弹窗）：对调后换右侧、查询一侧或网页一侧触发、兜底不覆盖（自动判定）",
+  id: "T23", title: "不覆盖用户页面（go.html 与弹窗）：对调后换右侧、查询一侧或网页一侧触发、无记录时保留原分屏（自动判定）",
   kind: "auto", needs: [], timeoutMs: 180000,
   async run(ctx) {
     return summarize([
       await swapPopup(ctx), await lookupTrigger(ctx), await pageTrigger(ctx),
-      await fallbackForeign("(h) 兜底：网页是模拟引擎 A 的结果页、清空 storage.session 后查询一侧触发 → foreign，原分屏两侧不动", port => `http://${HOSTS.a}:${port}/search?q=thpage${nonce()}`)(ctx),
-      await fallbackForeign("(h) 兜底：网页是路径模板引擎 C 的 /wiki/x、清空 storage.session 后查询一侧触发 → foreign，原分屏两侧不动", port => `http://${HOSTS.c}:${port}/wiki/x`)(ctx),
+      await unrecordedSplit("(h) 网页是模拟引擎 A 的结果页、移除两侧记录后查询一侧触发 → foreign，原分屏两侧不动", port => `http://${HOSTS.a}:${port}/search?q=thpage${nonce()}`)(ctx),
+      await unrecordedSplit("(h) 网页是路径模板引擎 C 的 /wiki/x、移除两侧记录后查询一侧触发 → foreign，原分屏两侧不动", port => `http://${HOSTS.c}:${port}/wiki/x`)(ctx),
     ]);
   },
 };

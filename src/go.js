@@ -59,17 +59,17 @@ function safeOriginal(original) {
 
 // 收集判定所需的上下文：当前标签、所在窗口、对侧与两侧记录（见 split-state.js 的 inspectTab）。
 // 窗口带 populate：标签数用来区分 PiP 与窗口管理器置顶的普通窗口（lib/window-kind.js）。
-async function gatherContext(engines) {
+async function gatherContext() {
   const tab = await chrome.tabs.getCurrent();
   if (!tab) throw new Error("tabs.getCurrent() returned no tab");
   const win = await chrome.windows.get(tab.windowId, { populate: true });
-  return { tab, win, ...(await inspectTab(tab, engines)) };
+  return { tab, win, ...(await inspectTab(tab)) };
 }
 
 // auto：关键词规则选的右侧（{ rule, base }），没有时为 null；执行层只把它写进右侧标签的记录
-async function split(engines, narrowEnabled, { left, right, query, auto }, leftUrl, rightUrl) {
+async function split(narrowEnabled, { left, right, query, auto }, leftUrl, rightUrl) {
   const { ctx, outcome } = await withPairLock(async () => {
-    const ctx = await gatherContext(engines);
+    const ctx = await gatherContext();
     // 判定经 decideFor：PiP 归为 "pip"，走 other-window，不在它上面调分屏 API。
     const action = decideFor(ctx, narrowEnabled);
     const outcome = await ACTIONS[action]({
@@ -161,7 +161,7 @@ async function main() {
   }
   try {
     rightUrl ??= expandTemplate(right.url, query);
-    await split(cfg.engines, cfg.narrowFallback, { left, right, query, auto }, leftUrl, rightUrl);
+    await split(cfg.narrowFallback, { left, right, query, auto }, leftUrl, rightUrl);
   } catch (err) {
     log("split failed, opening the left side only", err);
     location.replace(leftUrl);

@@ -38,7 +38,7 @@ async function loadState() {
   const tab = await targetTab();
   if (!tab) return null;
   const cfg = await loadConfig();
-  const pair = await ownedPair(tab, cfg.engines);
+  const pair = await ownedPair(tab);
   let windowType = null;
   let match = null;
   if (!pair) {

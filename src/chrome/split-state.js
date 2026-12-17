@@ -89,9 +89,9 @@ function markStale(tabId) {
   });
 }
 
-// 判定只用到这几个字段；没有 host 权限时 url 为 undefined
-function peerOf(t) {
-  return { id: t.id, index: t.index, windowId: t.windowId, splitViewId: t.splitViewId ?? -1, url: t.url };
+// 归属和新标签位置只依赖标签布局与记录，不读取网址。
+function tabPosition(t) {
+  return { id: t.id, index: t.index, windowId: t.windowId, splitViewId: t.splitViewId ?? -1 };
 }
 
 // 记录里的对侧标签是否已经不在了（tabs.get 不需要 tabs 权限）
@@ -107,29 +107,27 @@ async function recordedPeerGone(record, peer) {
 
 // 当前标签的对侧、两侧记录和归属。tabs.query({ splitViewId }) 不需要 tabs 权限，失败照常抛出。
 // 读到失效记录（stale）时，记录里的对侧已经关掉就顺手清理。对侧还在时保留记录：
-// 用户拆开后再把这两个标签拼回去，它们仍判 stale（不是本扩展的），不会落到兜底被当成本扩展分屏覆盖。
+// 用户拆开后再把这两个标签拼回去，新的 splitViewId 与原记录不符，仍判 stale。
 // 相邻记录（adjacent）失效时还要改写成永久失效标记：否则拖开后再拖回相邻，又会重新判成 own（spec 3.3）。
-export async function inspectTab(tab, engines) {
-  const splitViewId = tab.splitViewId ?? -1;
+export async function inspectTab(tab) {
+  const current = tabPosition(tab);
+  const { splitViewId } = current;
   const record = await readRecord(tab.id);
   let splitTabs = [];
   let peer = null;
   if (splitViewId !== -1) {
-    splitTabs = await chrome.tabs.query({ splitViewId });
-    const other = splitTabs.find(t => t.id !== tab.id);
-    peer = other ? peerOf(other) : null;
+    splitTabs = (await chrome.tabs.query({ splitViewId })).map(tabPosition);
+    peer = splitTabs.find(t => t.id !== tab.id) ?? null;
   } else if (record?.mode === "adjacent") {
     try {
-      peer = peerOf(await chrome.tabs.get(record.peer));
+      peer = tabPosition(await chrome.tabs.get(record.peer));
     } catch {
       // 对侧已关掉（No tab with id）：当作没有对侧
       peer = null;
     }
   }
   const peerRecord = peer ? await readRecord(peer.id) : null;
-  const ownership = judgeOwnership({
-    tab: { ...tab, splitViewId }, peer, record, peerRecord, engines,
-  });
+  const ownership = judgeOwnership({ tab: current, peer, record, peerRecord });
   if (ownership === "stale" && record) {
     if (await recordedPeerGone(record, peer)) await clearPair(tab.id);
     else if (record.mode === "adjacent") await markStale(tab.id);

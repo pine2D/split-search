@@ -91,8 +91,7 @@ export async function openTabIn(ctx, windowId, url, { active = true } = {}) {
 // 扩展页里按 inspectTab 判归属（与弹窗、go.html 同一套判定）
 export const ownershipOf = (ctx, tabId) => ctx.ext.eval(`(async () => {
   const { inspectTab } = await import("/chrome/split-state.js");
-  const { loadConfig } = await import("/chrome/config-store.js");
-  return (await inspectTab(await chrome.tabs.get(${tabId}), (await loadConfig()).engines)).ownership;
+  return (await inspectTab(await chrome.tabs.get(${tabId}))).ownership;
 })()`);
 
 // 子项包装：测试设施问题（kind "infra"，或 auto 步骤里没有重试可用的 "env"，例如 guardTabs 读不回页面标记）

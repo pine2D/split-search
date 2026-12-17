@@ -120,7 +120,7 @@ export async function reuse(ctx) {
 // （createSplit(tabIds) 要求两个标签相邻，按 [左, 右] 传），复核两侧的 splitViewId 后改记 "split"。
 // createSplit 抛错时只记日志，退回相邻对的复用（记 adjacent）；左侧照常打开。
 // createSplit 成功但复核两次都不一致时，两个标签可能已经在分屏里：不写 adjacent 记录（那会让这一对
-// 被当成相邻对、拖开即永久失效），清掉旧记录，之后的触发按实际状态（分屏兜底或新开一对）判定。
+// 被当成相邻对、拖开即永久失效），清掉旧记录，之后的触发不再复用这对标签。
 export async function join(ctx) {
   const { tab, peer } = ctx;
   return refreshPair(ctx, async (tabIsLeft) => {

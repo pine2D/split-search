@@ -48,7 +48,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
 - 日志（`console.info`/`console.error`）不得带标签网址、关键词、关键词规则命中的词、选中文字或图片网址；打印错误对象一律经 `lib/safe-error.js`（`test/log-wiring.test.js` 守着），不直接传 Chrome 的错误对象。
 - `storage.local` 只存布尔值 `setupDone`（真实触发是否打开过一对搜索结果，只由 go.html 经 `chrome/setup-store.js` 写），不放查询词、网址或其他数据。`storage.session` 除分屏记录外还有 `setupTryTabs`（“试搜示例”打开的标签 id 数组，最多 50 个）和 `linked:<splitViewId>`（联动关闭许可，值为升序的两个标签 id）；这两类数据都不含网址或关键词。
 - 颜色只在 `src/styles/tokens.css` 定义（浅色、深色两段），各界面样式表只用 `var(--…)`（`test/popup-css.test.js` 守着）；图标用 `ui/icons.js` 的内联 SVG，不用 Unicode 字符或 emoji（`test/ui-icons.test.js` 守着）。
-- 不使用 iframe，不修改响应头。只有经过用户确认的“本扩展分屏”才允许被覆盖，而且只改写记录确认属于本扩展的那一侧（查询对只改写 `lookup` 一侧；兜底判出的 `fallback-own` 不允许任何调用方改写标签）。调分屏 API 前窗口必须经 `splitWindowType` 判为 `normal`（读窗口带 `populate: true`）。
+- 不使用 iframe，不修改响应头。只有经过用户确认的“本扩展分屏”才允许被覆盖，而且只改写记录确认属于本扩展的那一侧。查询对只改写 `lookup` 一侧。判定归属只核对两侧记录与标签布局，不读取网址。记录缺失或失效时不得复用原分屏。调分屏 API 前窗口必须经 `splitWindowType` 判为 `normal`（读窗口带 `populate: true`）。
 - 开发镜像目录：`/mnt/d/APP/Chrome-Extensions/split-search`。之后只用“重新加载”，不要移除后重装。
 
 ## 测试纪律

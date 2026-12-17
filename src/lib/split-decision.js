@@ -9,7 +9,7 @@ export function sideOf(tabIndex, peerIndex) {
 // ownership 来自 split-owner.js 的 judgeOwnership；narrow 为 narrow.js 的 isNarrow（窗口窄且开着降级开关）；
 // role 是当前标签记录的 role（没有时按 search）。
 // 只有确切的 own 才允许改写对侧：当前标签是查询对的 lookup 一侧时，对侧是用户的网页，按不是本扩展的处理；
-// fallback-own（两侧都没有记录，只是对侧像搜索页）同样不改写任何一侧（spec 3.1“兜底”）。
+// 没有记录或记录失效时，保留原分屏。
 // 本扩展的相邻对：窗口仍窄时就地复用（reuse）；窗口变宽或关掉开关后拼成真正的分屏（join）。
 export function decideSplit({ windowType, splitViewId, peer, ownership, narrow, role }) {
   if (windowType !== "normal") return "other-window";

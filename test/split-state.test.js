@@ -45,7 +45,6 @@ function installChrome({ fail = {}, tabs = {}, data = {} } = {}) {
 }
 
 const rec = (peer, over = {}) => ({ peer, splitViewId: 7, mode: "split", role: "search", engine: "google", query: "q", ...over });
-const engines = [{ id: "google", url: "https://www.google.com/search?q=%s" }];
 
 beforeEach((t) => {
   installChrome();
@@ -124,10 +123,10 @@ test("inspectTab：在分屏中，经 tabs.query 找对侧，互指记录 → ow
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 7 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: 7, url: "https://www.bing.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": rec(2), "split:2": rec(1) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.splitViewId, 7);
   assert.equal(info.splitTabs.length, 2);
-  assert.deepEqual(info.peer, { id: 2, index: 5, windowId: 9, splitViewId: 7, url: other.url });
+  assert.deepEqual(info.peer, { id: 2, index: 5, windowId: 9, splitViewId: 7 });
   assert.deepEqual(info.record, rec(2));
   assert.deepEqual(info.peerRecord, rec(1));
   assert.equal(info.ownership, "own");
@@ -137,7 +136,7 @@ test("inspectTab：在分屏中，经 tabs.query 找对侧，互指记录 → ow
 test("inspectTab：不在分屏中、没有记录 → 不查对侧，none", async () => {
   const tab = { id: 1, index: 4, windowId: 9 };
   installChrome({ tabs: { 1: tab } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.splitViewId, -1);
   assert.deepEqual(info.splitTabs, []);
   assert.equal(info.peer, null);
@@ -150,7 +149,7 @@ test("inspectTab：相邻对经 tabs.get(record.peer) 取对侧", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: -1 };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": adj(2), "split:2": adj(1) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.deepEqual(calls[0], ["tabs.get", 2]);
   assert.equal(info.peer.id, 2);
   assert.equal(info.ownership, "own");
@@ -160,7 +159,7 @@ test("inspectTab：相邻对经 tabs.get(record.peer) 取对侧", async () => {
 test("inspectTab：相邻对的对侧已关掉（No tab with id）→ peer 为 null、stale，并删掉自己的记录", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   installChrome({ tabs: { 1: tab }, data: { "split:1": rec(2, { mode: "adjacent", splitViewId: -1 }) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.deepEqual(calls[0], ["tabs.get", 2]);
   assert.equal(info.peer, null);
   assert.equal(info.ownership, "stale");
@@ -171,47 +170,52 @@ test("inspectTab：拆开又拼回（splitViewId 变了）→ stale，对侧还�
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 8 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: 8, url: "https://www.google.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": rec(2), "split:2": rec(1) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.ownership, "stale");
   assert.deepEqual([...store.keys()].sort(), ["split:1", "split:2"]);
   assert.ok(!calls.some(c => c[0] === "session.remove"));
 });
 
-test("inspectTab：拼回后连续检查两次 → 两次都 stale，不会落到兜底", async () => {
+test("inspectTab：拼回后连续检查两次 → 两次都 stale", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 8 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: 8, url: "https://www.google.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": rec(2), "split:2": rec(1) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
-  assert.equal((await inspectTab(other, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
+  assert.equal((await inspectTab(other)).ownership, "stale");
 });
 
 test("inspectTab：拆开后（不在分屏中）检查 → stale，对侧还在，记录保留，之后拼回仍判 stale", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: -1, url: "https://www.google.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": rec(2), "split:2": rec(1) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
   assert.equal(store.size, 2);
   tab.splitViewId = 8;
   other.splitViewId = 8;
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
 });
 
 test("inspectTab：在别的分屏里、记录里的对侧已关掉 → stale，清掉自己的记录", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 8 };
   const other = { id: 3, index: 5, windowId: 9, splitViewId: 8, url: "https://www.google.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 3: other }, data: { "split:1": rec(2) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.ownership, "stale");
   assert.deepEqual(calls.filter(c => c[0] === "tabs.get"), [["tabs.get", 2]]);
   assert.equal(store.size, 0);
 });
 
-test("inspectTab：无记录、对侧是引擎搜索页 → fallback-own", async () => {
+test("inspectTab：无记录时不读两侧网址，只传递标签位置", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 7 };
-  const other = { id: 2, index: 5, windowId: 9, splitViewId: 7, url: "https://www.google.com/search?q=q" };
-  installChrome({ tabs: { 1: tab, 2: other } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "fallback-own");
+  const other = { id: 2, index: 5, windowId: 9, splitViewId: 7 };
+  const withUrl = t => ({ ...t, get url() { assert.fail("归属检查不应读取标签网址"); } });
+  const current = withUrl(tab);
+  installChrome({ tabs: { 1: current, 2: withUrl(other) } });
+  const info = await inspectTab(current);
+  assert.equal(info.ownership, "none");
+  assert.deepEqual(info.peer, other);
+  assert.deepEqual(info.splitTabs, [tab, other]);
 });
 
 test("inspectTab：当前标签无记录、对侧有指回它的记录 → stale，不清理、不抛错", async () => {
@@ -219,7 +223,7 @@ test("inspectTab：当前标签无记录、对侧有指回它的记录 → stale
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 8 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: 8, url: "https://www.google.com/search?q=q" };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:2": rec(1) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.ownership, "stale");
   assert.equal(store.has("split:2"), true);
   assert.ok(!calls.some(c => c[0] === "session.remove"));
@@ -229,7 +233,7 @@ test("inspectTab：storage 读失败时当作没有记录", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: 7 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: 7 };
   installChrome({ fail: { get: true }, tabs: { 1: tab, 2: other }, data: { "split:1": rec(2) } });
-  const info = await inspectTab(tab, engines);
+  const info = await inspectTab(tab);
   assert.equal(info.record, null);
   assert.equal(info.ownership, "none");
 });
@@ -242,30 +246,30 @@ test("inspectTab：相邻对被拖开（对侧还在）→ stale，两条记录�
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 7, windowId: 9, splitViewId: -1 };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": adjRec(2, { engine: "ea" }), "split:2": adjRec(1, { engine: "eb" }) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
   assert.deepEqual(store.get("split:1"), marker(2, { engine: "ea" }));
   assert.deepEqual(store.get("split:2"), marker(1, { engine: "eb" }));
 });
 
-test("inspectTab：拖开后再拖回相邻、或手动拼成分屏 → 仍 stale，不落到兜底", async () => {
+test("inspectTab：拖开后再拖回相邻、或手动拼成分屏 → 仍 stale", async () => {
   const url = "https://www.google.com/search?q=q";
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 7, windowId: 9, splitViewId: -1, url };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": adjRec(2), "split:2": adjRec(1) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
   other.index = 5; // 拖回相邻
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
-  assert.equal((await inspectTab(other, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
+  assert.equal((await inspectTab(other)).ownership, "stale");
   tab.splitViewId = 8; other.splitViewId = 8; // 用户手动拼成分屏
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
-  assert.equal((await inspectTab(other, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
+  assert.equal((await inspectTab(other)).ownership, "stale");
 });
 
 test("inspectTab：相邻记录失效、对侧记录已指向别的标签 → 只改写自己的，不碰对侧", async () => {
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: -1 };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": adjRec(2), "split:2": adjRec(3) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "stale");
+  assert.equal((await inspectTab(tab)).ownership, "stale");
   assert.deepEqual(store.get("split:1"), marker(2));
   assert.deepEqual(store.get("split:2"), adjRec(3));
 });
@@ -274,7 +278,7 @@ test("inspectTab：本扩展的相邻对仍相邻 → own，记录不动", async
   const tab = { id: 1, index: 4, windowId: 9, splitViewId: -1 };
   const other = { id: 2, index: 5, windowId: 9, splitViewId: -1 };
   installChrome({ tabs: { 1: tab, 2: other }, data: { "split:1": adjRec(2), "split:2": adjRec(1) } });
-  assert.equal((await inspectTab(tab, engines)).ownership, "own");
+  assert.equal((await inspectTab(tab)).ownership, "own");
   assert.ok(!calls.some(c => c[0] === "session.set"));
 });
 

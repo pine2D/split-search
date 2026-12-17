@@ -24,7 +24,7 @@ export function generatorPick(engines, defaultPair, prev = null) {
   return [left, right];
 }
 
-// 只有能作左侧、又还没授权的引擎才需要持久的“需授权”警告；右侧专用引擎的授权只是兜底
+// 只有能作左侧、又还没授权的引擎才需要持久的“需授权”警告。
 export function needsGrantWarning(engine, granted) {
   return !granted && canBeLeft(engine);
 }

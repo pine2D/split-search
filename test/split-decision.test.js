@@ -26,9 +26,6 @@ test("narrow 不影响其他结果", () => {
   }
 });
 test("本扩展分屏 → reuse", () => assert.equal(decideSplit(base), "reuse"));
-test("fallback-own 在分屏中 → foreign", () => assert.equal(decideSplit({ ...base, ownership: "fallback-own" }), "foreign"));
-test("fallback-own 不在分屏中 → new", () =>
-  assert.equal(decideSplit({ ...base, splitViewId: -1, ownership: "fallback-own", narrow: true }), "new"));
 test("当前标签是 lookup：分屏中 foreign，相邻对 new", () => {
   assert.equal(decideSplit({ ...base, ownership: "own", role: "lookup" }), "foreign");
   assert.equal(decideSplit({ ...base, splitViewId: -1, ownership: "own", role: "lookup", narrow: true }), "new");
@@ -39,7 +36,7 @@ test("当前标签是 page：照常 reuse / join", () => {
 });
 test("没有 role（旧调用方）按 search", () => assert.equal(decideSplit({ ...base, ownership: "own" }), "reuse"));
 test("记录失效 → foreign", () => assert.equal(decideSplit({ ...base, ownership: "stale" }), "foreign"));
-test("无记录且不像搜索页 → foreign", () => assert.equal(decideSplit({ ...base, ownership: "none" }), "foreign"));
+test("在分屏中但无记录 → foreign", () => assert.equal(decideSplit({ ...base, ownership: "none" }), "foreign"));
 test("在分屏中却找不到另一侧", () => {
   assert.equal(decideSplit({ ...base, peer: null }), "foreign");
   assert.equal(decideSplit({ ...base, peer: undefined }), "foreign");

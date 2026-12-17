@@ -40,8 +40,7 @@ async function restartAndFind(ctx, q) {
   } catch (e) { return { pair: null, why: e.message }; }
 }
 
-// T5 的重启子项：恢复后在左侧再触发一次。此时 storage.session 已清空，两侧都没有记录，兜底最多判出
-// fallback-own，按 foreign 处理（spec 3.1“兜底”）：恢复的分屏两侧都不动，在右边新开一对
+// T5 的重启子项：恢复后两侧都没有记录。在左侧再触发走 foreign，原分屏不动，在右边新开一对。
 export async function T5_RESTART(ctx, qPrev, qNext, prevSplitViewId) {
   const name = "重启后在左侧触发：不覆盖，在旁边新开一对";
   const { pair, why } = await restartAndFind(ctx, qPrev);

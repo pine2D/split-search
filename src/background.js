@@ -40,7 +40,7 @@ async function cycleRight() {
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
   if (!tab) return;
   const cfg = await loadConfig();
-  const pair = await ownedPair(tab, cfg.engines);
+  const pair = await ownedPair(tab);
   if (!pair) return;
   const { engines, exclude } = cycleCandidates(cfg, pair.kind, pair.left.engineId);
   const next = nextRightEngine(engines, pair.right.engineId, exclude);

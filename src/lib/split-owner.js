@@ -4,7 +4,7 @@
 //     role: "search" | "page" | "lookup", input?: "text" | "image", engine, query, rule?, base? }
 // search：本扩展打开的搜索页（搜索对两侧都是它，不带 input）；page：用户的网页（查询对的左侧，engine 为 ""）；
 // lookup：本扩展打开的查询结果（查询对的右侧）。查询对两侧写同一个 input 和 query。
-import { PLACEHOLDER, ID_PATTERN } from "./engines.js";
+import { ID_PATTERN } from "./engines.js";
 
 export const RECORD_PREFIX = "split:";
 // 规则 id：与 lib/right-rules.js 的 RULE_ID 同源（本文件不 import 它，test/right-rules.test.js 比对两者相同）
@@ -63,29 +63,6 @@ export function staleMarker(record) {
   return { ...record, mode: "split", splitViewId: -1 };
 }
 
-// 对侧网址像不像模板的搜索结果页：%s 在查询里比 origin+pathname，并要求网址带着 %s 所在的参数且值不为空
-// （chatgpt.com/、claude.ai/new 这类输入框首页上可能有用户的草稿，不能当成搜索页）；
-// %s 不在查询参数里（如在 # 后面）时无从核对，不认。在路径里比前缀。
-// 路径前缀只有根路径 "/"（如 https://x.com/%s）时不认：那样同 origin 的任何页面都会算作搜索页
-export function looksLikeSearchPage(url, template) {
-  try {
-    if (typeof template !== "string" || !template.includes("%s")) return false;
-    const t = new URL(template.replace("%s", PLACEHOLDER));
-    const u = new URL(url);
-    if (u.origin !== t.origin) return false;
-    const at = t.pathname.indexOf(PLACEHOLDER);
-    if (at === -1) {
-      if (u.pathname !== t.pathname) return false;
-      const param = [...t.searchParams].find(([, v]) => v.includes(PLACEHOLDER))?.[0];
-      return param !== undefined && Boolean(u.searchParams.get(param));
-    }
-    const prefix = t.pathname.slice(0, at);
-    return prefix !== "/" && u.pathname.startsWith(prefix);
-  } catch {
-    return false;
-  }
-}
-
 // 能和某个 role 配成一对的对侧 role：search 配 search，page 配 lookup
 function partnerRole(role) {
   if (role === "search") return "search";
@@ -111,14 +88,8 @@ function recordMatches(tab, peer, record, peerRecord) {
     tab.windowId === peer.windowId && Math.abs(peer.index - tab.index) === 1;
 }
 
-export function judgeOwnership({ tab, peer, record, peerRecord, engines }) {
+export function judgeOwnership({ tab, peer, record, peerRecord }) {
   if (record) return recordMatches(tab, peer, record, peerRecord) ? "own" : "stale";
-  // 当前标签没记录、对侧却有：这一对拆开过或记录被连带清掉，同样不走兜底
-  if (peerRecord) return "stale";
-  // 兜底只认同一个分屏里的两个标签，不依赖调用方先筛过
-  const v = peer?.splitViewId;
-  if (!Number.isInteger(v) || v === -1 || v !== tab.splitViewId) return "none";
-  if (typeof peer.url === "string" &&
-      (engines || []).some(e => looksLikeSearchPage(peer.url, e.url))) return "fallback-own";
-  return "none";
+  // 只有对侧留有记录时，这一对的记录也不完整。
+  return peerRecord ? "stale" : "none";
 }

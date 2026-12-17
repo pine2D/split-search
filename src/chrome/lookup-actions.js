@@ -130,8 +130,7 @@ export async function handleMenuClick(info, tab) {
   const engine = engineById(cfg, input, input === "image" ? cfg.imageEngine : cfg.lookupEngine);
   const url = expandTemplate(engine.url, query);
   const win = await chrome.windows.get(fresh.windowId, { populate: true });
-  // 右键路径传空的引擎列表：兜底不比对对侧网址（spec 3.3）
-  const { splitViewId, splitTabs, peer, record, ownership } = await inspectTab(fresh, []);
+  const { splitViewId, splitTabs, peer, record, ownership } = await inspectTab(fresh);
   const narrow = isNarrow(win.width, cfg.narrowFallback);
   const action = decideLookup({
     windowType: splitWindowType(win), splitViewId, ownership,

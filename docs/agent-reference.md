@@ -72,7 +72,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
           ├─ 当前标签不在分屏中：tabs.create({url: 右侧, splitWithTabId: 当前, index: 当前+1, windowId, active:false})
           │                   → 然后 location.replace(左侧网址)
           ├─ 当前标签在“本扩展的分屏”中（判定见 spec 5.3；当前标签是 page 一侧时整对改写成 search 对）：tabs.update(另一侧, 右侧) → location.replace(左侧)
-          └─ 当前标签在其他分屏中（含查询对的 lookup 一侧、兜底判出的 fallback-own）：在该分屏右边新建一对，原分屏两侧不动，见 spec 5.3
+          └─ 当前标签在其他分屏中（含查询对的 lookup 一侧、无记录或记录失效的分屏）：在该分屏右边新建一对，原分屏两侧不动，见 spec 5.3
       5. “开始使用”完成判定：动作确实写成一对 search 记录时（split-actions 的返回值带 pair：新建分屏、相邻对、在旁边或别的窗口新开一对，以及在本扩展的一对里重新搜索；退化成普通标签、记录没写成都不带），
          跳转前经 chrome/setup-store.js 的 noteSetupPair（最多等 500 ms、从不抛错）：storage.local 的 setupDone 还不是 true，且当前标签和这一对都不在 storage.session 的 setupTryTabs（设置页“试搜示例”打开的标签 id）里，
          就写 setupDone: true（判定 lib/setup-state.js 的 countsAsSetup）。这表示真实触发打开过两个搜索结果；Chrome 当前的默认搜索由用户在 Chrome 设置中核对。读写失败只记 info 日志。⑦ 补成分屏、右键查询不写；设置页只监听 setupDone 的变化
@@ -96,7 +96,11 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
        5 reuse-adjacent / 6 join（相邻查询对的 page 一侧：窄窗口更新并激活查询标签；否则更新后 createSplit 拼成分屏）
        7 beside-pair（相邻查询对的 lookup 一侧：在这一对右边开普通标签）  8 new（其他：createPaired，记 page ↔ lookup）
        只有当前标签是查询对的 page 一侧时才改写它的 lookup 一侧，用户的页面一律不导航。
-  记录在 tabs.onRemoved 时由 chrome/close-pair.js 清理；开启 closePairTogether 时先按下节判定是否联动关闭。读到失效记录（stale，例如拆开后又拼回去）时，只有记录里的对侧已经关掉才顺手清理；对侧还在就保留两条，这一对一直判“不是本扩展的”，不会落到兜底被覆盖。当前标签没有记录、对侧却有记录时同样判“不是”；两侧都没有记录（如浏览器重启后）时兜底仍可能判出 fallback-own，但它不允许任何调用方改写标签：decideSplit 按 foreign 处理，在旁边新开一对，原来两侧都不动（v0.4 起，取消了 v0.3 的兜底复用）。相邻对（adjacent）失效且对侧还在时（拖开、中间夹进别的标签），两条记录改写成永久失效标记（mode "split" 配 splitViewId -1），之后拖回相邻或手动拼成分屏都不再算本扩展的。记录写入在同一页面/SW 里串行执行（split-state.js 的队列）。join 时 `createSplit` 成功但复核两次（间隔 150 ms）都不一致，不写 adjacent 记录，删掉旧记录，之后按实际状态判定。兜底的路径型模板 `%s` 前只有根路径 `/` 时不认。
+  记录在 tabs.onRemoved 时由 chrome/close-pair.js 清理；开启 closePairTogether 时先按下节判定是否联动关闭。inspectTab 只取标签 id、窗口 id、位置和 splitViewId 来核对两侧记录。判定有三种结果。
+  - own：两侧记录互指，角色、模式和标签布局都匹配。允许的动作仍取决于当前标签的角色。
+  - none：两侧都没有记录（例如浏览器重启后）。已在分屏里时，go.html 按 foreign 处理，在旁边新开一对，右键查询开普通标签。
+  - stale：只剩单侧记录或记录与实际情况不符。已关闭的对侧会触发旧记录清理，仍存在的对侧保留记录。相邻对（adjacent）失效且对侧还在时（拖开、中间夹进别的标签），两条记录改写成永久失效标记（mode "split" 配 splitViewId -1），之后拖回相邻或手动拼成分屏都不再算本扩展的。
+  记录写入在同一页面/SW 里串行执行（split-state.js 的队列）。join 时 `createSplit` 成功但复核两次（间隔 150 ms）都不一致，不写 adjacent 记录，删掉旧记录，之后按实际状态判定。
 ```
 
 触发网址 = 左侧引擎真实搜索网址 + 标记参数 `_ss=<左id>,<右id>`，例如 `https://www.google.com/search?q=%s&_ss=google,bing`。
@@ -191,7 +195,7 @@ split-search/
 │   ├── lib/split-decision.js     分屏动作判定
 │   ├── lib/options-route.js      设置页 tab 路由（纯逻辑）：TAB_KEYS、tabHash、routeFromHash（#tab-<key> → tab；#setup、#guide-steps → 定位请求；其余含元素 id 都认不出）、initialTab（#tab-* 优先，卡片显示（steps、regrant）进 ①，否则 ②）、stepTab（方向键、Home/End 换到哪个 tab）、errorTab（go.html 错误码 → add | engines | null）
 │   ├── lib/url-break.js          网址的折行点：在 / ? & = , 之后切段（连续的分隔符算一处，开头的 scheme:// 不单独成段），设置页网址框在各段之间插 `<wbr>`
-│   ├── lib/split-owner.js        “是否本扩展的分屏”按记录与 splitViewId 判定；parseRecord/makeRecords 处理 search 记录的 rule?/base?（RULE_ID 与 right-rules.js 各一份，test/right-rules.test.js 比对）
+│   ├── lib/split-owner.js        按记录与标签布局判定 own / stale / none；parseRecord/makeRecords 处理 search 记录的 rule?/base?（RULE_ID 与 right-rules.js 各一份，test/right-rules.test.js 比对）
 │   ├── lib/narrow.js             窄窗口判定（阈值 960，宽度非数字不判窄）
 │   ├── lib/window-kind.js        窗口能否分屏（splitWindowType / canSplitIn：Document PiP 不算）、PiP 获得焦点时挑哪个窗口（pickSplitWindow）
 │   ├── lib/engine-catalog.js     右侧引擎库数据（内置，不来自网络；v0.7 起没有百度，也没有“中文网站”分类，每个分类至少一个条目，test/engine-catalog.test.js 守着）
@@ -212,7 +216,7 @@ split-search/
 │   ├── chrome/i18n.js            页内文案加载器：t()，fetch 读包内 _locales，按 uiLocale 切换
 │   ├── chrome/config-store.js    storage.sync 读写封装；顶层键 uiLocale（"auto"|"en"|"zh_CN"|"zh_TW"|"es"）、narrowFallback（缺省 true）、closePairTogether（仅 true 开启，缺省 false；此键的写入/删除也持 pair-lock）、cycleExclude（不参与轮换的引擎 id 数组）、lookupEngine（查词引擎 id，缺省跟随默认组合右侧，不写默认值）、imageEngine（所选以图搜图引擎 id，缺省 lens）、imageEngines（自定义以图搜图引擎 { id, name, url }[]）、rightRules（关键词规则 { id, when: words|script, words?, script?, engine? | keep: true, strip?: true }[]，有序，键不存在即没有规则，删光时 removeKeys；strip 只在 words 规则上、不勾选时不写这个键）；自定义引擎可带 leftDiscouraged
 │   ├── chrome/split-actions.js   分屏动作执行（tabs / windows 薄封装，记录经 split-state.js）
-│   ├── chrome/split-state.js     记录读写与 inspectTab（对侧已关闭、storage 抛错都按“无记录”处理）；writePair 返回是否写成、透传 autoA/autoB；writeEngine 去掉 rule/base
+│   ├── chrome/split-state.js     记录读写与 inspectTab（按标签位置和记录检查归属，读失败视为该侧无记录）；writePair 返回是否写成、透传 autoA/autoB；writeEngine 去掉 rule/base
 │   ├── chrome/setup-store.js     “开始使用”卡的存储：storage.local 的 setupDone（readSetupDone、go.html 用的 noteSetupPair）与 storage.session 的 setupTryTabs（rememberTryTab）；失败只记 info 日志
 │   ├── chrome/right-switch.js    换右侧：弹窗与快捷键共用（查询对换的是 lookup 一侧）
 │   ├── chrome/options-page.js    已开的设置页（findOptionsTab：runtime.getContexts + pickOptionsTab，弹窗用）与 openOptionsTab(key)（go.html 出错页用：有已开的页就切成活动标签、窗口拿焦点，网址换成 #tab-<key>（同一文档内换 tab，不重载；已是这个网址不导航，getContexts 的 documentUrl 跟着 replaceState 变，B21(o) 实测），没有或找页、切页出错就新开；key 为 null 照旧 openOptionsPage）
@@ -241,7 +245,7 @@ split-search/
 - 日志（`console.info`/`console.error`）不得带标签网址、关键词、关键词规则命中的词、选中文字或图片网址；打印错误对象一律经 `lib/safe-error.js`（`test/log-wiring.test.js` 守着），不直接传 Chrome 的错误对象。
 - `storage.local` 只存布尔值 `setupDone`（真实触发是否打开过一对搜索结果，只由 go.html 经 `chrome/setup-store.js` 写），不放查询词、网址或其他数据。`storage.session` 除分屏记录外还有 `setupTryTabs`（“试搜示例”打开的标签 id 数组，最多 50 个）和 `linked:<splitViewId>`（联动关闭许可，值为升序的两个标签 id）；这两类数据都不含网址或关键词。
 - 颜色只在 `src/styles/tokens.css` 定义（浅色、深色两段），各界面样式表只用 `var(--…)`（`test/popup-css.test.js` 守着）；图标用 `ui/icons.js` 的内联 SVG，不用 Unicode 字符或 emoji（`test/ui-icons.test.js` 守着）。
-- 不使用 iframe，不修改响应头。只有经过用户确认的“本扩展分屏”才允许被覆盖，而且只改写记录确认属于本扩展的那一侧（查询对只改写 `lookup` 一侧；兜底判出的 `fallback-own` 不允许任何调用方改写标签）。调分屏 API 前窗口必须经 `splitWindowType` 判为 `normal`（读窗口带 `populate: true`）。
+- 不使用 iframe，不修改响应头。只有经过用户确认的“本扩展分屏”才允许被覆盖，而且只改写记录确认属于本扩展的那一侧。查询对只改写 `lookup` 一侧。判定归属只核对两侧记录与标签布局，不读取网址。记录缺失或失效时不得复用原分屏。调分屏 API 前窗口必须经 `splitWindowType` 判为 `normal`（读窗口带 `populate: true`）。
 - 开发镜像目录：`/mnt/d/APP/Chrome-Extensions/split-search`。之后只用“重新加载”，不要移除后重装。
 
 ## 命令
@@ -291,7 +295,7 @@ split-search/
 - v0.3 步骤（`steps/v03-*.mjs`、`xauto-t19.mjs`）：T16 分屏记录绑定 splitViewId（拆开再拼回、对调、清理）；T17 窄窗口降级；T18 工具栏弹窗；T19 快捷键换右侧（xauto 真实按键，judge 回退）；B16 引擎库；B17 快捷键区与 `cycleExclude`；B2 改为点工具栏图标出现弹窗。模拟服务器多了 `/about`。
   - e2e 的 storage 基线含 `narrowFallback: false`（测试窗口宽度不总受控，关掉窄窗口降级现有分屏步骤才不受影响）；T17 自己删掉它并用 `guarded` 写回。
   - 快捷键绑定的快照与恢复：`ext-shortcuts.mjs` 改动前记到 `.e2e/shortcut-snapshot.json`，结束（含中断）按它改回并删文件，遗留快照下次启动先恢复。
-- v0.4 步骤（`steps/v04-*.mjs`，设计见 v0.4 spec 3.14，验收表 `docs/acceptance-v0.4.md`）：T20 补成分屏（auto，经 CDP `Extensions.triggerAction` 作用于标签目标打开弹窗，和真点图标一样授予 activeTab）；T21 边读边查、T22 以图搜图（xauto，assist 回退）；T23 不覆盖用户页面的 go.html 与弹窗路径（auto，查询对由脚本直接构造）；T24 不覆盖用户页面的右键路径（xauto，judge 回退；可选 (d') 快捷键、(i) 无痕菜单项数）；B18 设置页“右键查询”卡片（auto，含以图搜图列表的小标题 `#image-list-title`、列表的 aria-labelledby 和两个写明对象的按钮）；I18N、B14 扩充到弹窗“补成分屏”区和新卡片。
+- v0.4 步骤（`steps/v04-*.mjs`，设计见 v0.4 spec 3.14，验收表 `docs/acceptance-v0.4.md`）：T20 补成分屏（auto，经 CDP `Extensions.triggerAction` 作用于标签目标打开弹窗，和真点图标一样授予 activeTab）；T21 边读边查、T22 以图搜图（xauto，assist 回退）；T23 不覆盖用户页面的 go.html 与弹窗路径（auto，脚本直接构造查询对，移除两侧记录后核对 none 和原分屏）；T24 不覆盖用户页面的右键路径（xauto，judge 回退；可选 (d') 快捷键、(i) 无痕菜单项数）；B18 设置页“右键查询”卡片（auto，含以图搜图列表的小标题 `#image-list-title`、列表的 aria-labelledby 和两个写明对象的按钮）；I18N、B14 扩充到弹窗“补成分屏”区和新卡片。
   - 不授权的模拟 host（`config.mjs` 的 `UNGRANTED_HOSTS`：`engine-u.localhost` 模拟引擎 U、`page-u.localhost` 普通文章页（两段文字、一张 http 图片、一张 `data:` 图片）、`engine-i.localhost` 模拟以图搜图引擎，回显收到的 `url`）：不进 `HOSTS`，所以不进 `GRANT_ORIGINS`，已有测试配置不用重新授权。扩展读不到这些标签的网址，步骤一律从 CDP 读、按标签 id 认。判“没被重定向”不能只看导航历史里有没有 `go.html`（go.js 的 `location.replace` 会换掉那一项），要看主框架跳转链或断言网址仍带 `_ss`。G5 降级网址必须开在从没触发过 action 的新标签里（S9）。
   - 页面没被导航的证据：给不该被动的标签写随机页面标记（`window` 上的变量），结束时按 CDP 网址和标记核对（`guardProblems`）；网址相同但页面重载过，标记就没了。
   - 右键菜单按文字行定位、悬停确认高亮后点击，不向菜单发任何按键（F20：首字母助记键与 Chrome 自带项冲突）。行号 `MENU_INDEX = { text: -2, image: -2 }`（`v04-lib.mjs`）从末尾数：本扩展项总在倒数第二行，紧挨“检查”；`MENU_MIN_ITEMS = { text: 7, image: 7 }`。依据是 S11 加 e2e 测试配置实测（测试配置界面英文、默认引擎 Kagi/sse2e，没有“翻译所选内容”和 Lens 两项，两种菜单都是 7 行；一次性配置默认引擎 Google 时是 8 行）。使用方把 `MENU_INDEX` 原样传给 `contextMenuPick`，不换算成正数；对不对以效果判定，detail 写当次菜单的实际行数。图片上右键前先清掉页面选区（选区和图片同时命中时 Chrome 把本扩展两项收进子菜单）。关菜单点在菜单矩形以外（`dismissMenu`），不沿用 `(at.x, at.y + 400)`：那个点落在菜单里。T24(i) 只比两次 `contextMenuCount` 的差（无痕少 1）。
@@ -300,7 +304,7 @@ split-search/
   - 界面翻新（设计 `docs/superpowers/specs/2026-10-26-v0.4-ui-refresh-design.md`）：B19“开始使用”卡（auto，`b19.mjs`）：清掉 `setupDone` 后卡片先试用，再按需配置地址栏；“试搜示例”打开的一对不算完成（标签 id 在 `setupTryTabs` 里）；不经“试搜示例”在新标签用其他组合打开一对后 `setupDone` 为 true、卡片确认已打开两个搜索结果并提供核对设置的入口，重开后隐藏；(c') 卡片所在的设置页关着时触发一次，重新打开卡片不显示；撤销左侧授权后卡片重新出现、只有第 1 步，恢复后消失。引擎行按 `data-id` 定位。卡片显示时“添加到 Chrome”卡的默认组合一段（`.trigger-default`）和 5 步说明（`#guide-steps ol.steps`）应收在收起的 `<details>` 里，卡片不显示时照常显示、不包 `<details>`（CARD 的 `def`、`guideSteps`）；(a) 最后点第 2 步的“详细步骤”，两段都展开、hash 不变、5 步说明顶边在视口内、焦点落在 5 步说明的 summary 上（`detailsLink`），之后焦点放到折叠区里的 Chrome 设置按钮、写临时 sync 键 `e2eB19Probe` 触发重渲染，折叠区不重建、焦点不丢（`keepsFocus`，用完删键）；再直接打开 `options.html#guide-steps`（`openOptions` 的 `hash`），效果应与左键点击相同（`hashOpen`）。B8 核对“其他组合”默认收起、不用默认组合卡的窗格、初值不等于默认组合。第 2 步核对三个小步依次是复制组合网址、直达 Chrome 设置（失败时可复制设置地址）、选择快捷字词或设为默认（`substepProblems`、`searchSettingsCheck`）。弹窗分屏外三档（`popup.html?tabId=<普通标签>`，`plainTab` 在 v03-popup.mjs）：(a') try 档先关掉所有设置页再点“查看地址栏设置步骤”，退回新开 `#setup`、焦点在卡片标题；(e) ready 档，直接打开 `#setup` 卡片不显示、焦点不动；(d) 撤销后是 setup 档、提示恢复模拟引擎 A 的地址栏权限（regrant），设置页开着时点“打开设置”不新开标签，已开的设置页成为活动标签、卡片是 regrant、焦点在卡片标题。T18(c) 要求 try 或 ready 档；I18N 每种语言另截弹窗分屏外 try 档（`<locale>-popup-idle.png`）。v0.6 起卡片在“添加到 Chrome”tab：B4 另断言默认选中 `#tabbtn-add`；B19 撤销左侧授权后 `pairCallouts`（`#pair-body .callout-warn`，`#pair-changed` 不算）期望 1（“搜索组合”的左侧未授权提示框常驻）；弹窗 (a')(d) 点完后 ① 选中、hash 是 `#tab-add`、`#setup` 或原值，(e) `#setup` 页卡片不显示时 ② 选中、焦点在 BODY。
   - 引擎行精简（设计 `docs/superpowers/specs/2026-10-27-engine-row-design.md`，验收表见 `docs/acceptance-v0.4.md`“引擎行精简”）：隐藏、删除经编辑对话框（`optpage.mjs` 的 `openEdit` 点 `#edit-<id>`、等对话框打开），可见性一律用 `checkVisibility()` 判（作者样式的 `display` 会盖过 `hidden`，读 `.hidden` 会假通过）。B7 在对话框里点两次 `#dlg-delete`，焦点交给相邻行的 `#edit-<id>`；B10 读 `#dlg-hide`/`#dlg-delete` 的 `aria-disabled`、`aria-describedby` 和 `#dlg-remove-reason`；B12 含“调整顺序”模式中的焦点去向（撤销、另一页隐藏、恢复、可见引擎只剩 1 个时自动退出，最后一种直接写存储构造，guarded 键含 `customEngines`）；B13（`options-b3.mjs`）经 `setReorder` 进出模式，按 `#move-<dir>-<id>` 移动，“完成”立即写入的时刻在页内用 `storage.onChanged` 记；B17(c) 先展开 `#cycle details` 再点 `#cycle-ec`；I18N 每种语言打开两次编辑对话框（ea 不可用的删除、ddg 可用的隐藏）并进一次排序模式核对溢出。全新安装的 Tab 停靠点（改前 46、改后 32、排序模式 28）只用 CDP 实测过一次、写在验收表里，不做常驻断言。
   - `setupDone`（`storage.local`）与 `setupTryTabs`（`storage.session`）不在 storage 快照里：B4、B19、I18N 用 `keepSetupDone` 或自己写回步骤前的值，但其他步骤经 go.html 建出的一对都会写入 `setupDone: true`，所以跑过一次完整 e2e 后测试配置里 `setupDone` 一直是 true（只在测试配置里，不影响判定；要看首次状态的卡片，删掉这个键再开设置页）。
-  - T5 的重启子项（`flow-restart.mjs`）从 v0.4 起期望不覆盖：恢复出来的本扩展分屏两侧都没有记录，兜底判出的 `fallback-own` 按 `foreign` 处理，在旁边新开一对，原来两侧都不动。
+  - T5 的重启子项（`flow-restart.mjs`）从 v0.4 起期望不覆盖：恢复出来的本扩展分屏两侧都没有记录，归属为 `none`，按 `foreign` 处理，在旁边新开一对，原来两侧都不动。
 - v0.5 步骤（`steps/v05-*.mjs`，设计见 v0.5 spec 第 11 节，验收表 `docs/acceptance-v0.5.md`）：T25 按关键词换右侧（auto，`v05-rules.mjs` 管 (a0)–(g) 与 (l)，`v05-rules-popup.mjs` 管弹窗 (h)(i)(j) 与 ⑦ 建议 (k)）；B20 设置页规则区（auto，`v05-options.mjs`，设计稿 11.2 第 1–11 步；v0.6 起是“搜索组合”tab 的规则卡 `#rules-card`，打开时带 `{ tab: "pair" }`，第 10 步先 showTab 到 ③、第 11 步切回 ②；v05-i18n 的审计范围与截图裁切都换成 `#rules-card`）；I18N 每种语言另截 `<locale>-options-rules.png`、`<locale>-popup-rule.png`（`v05-i18n.mjs`），B14 另截 `b14-options-rules-dark.png`、`b14-popup-rule-dark.png`。只跑 v0.5：`npm run e2e -- --auto-only --only T25,B20,I18N,B14,B15`。
   - 模拟引擎 D（`ed`，`v05-lib.mjs` 的 `mockEngineD`，模板 `http://engine-c.localhost:<port>/search?q=%s`）只在步骤里经 `guarded(ctx, ["customEngines", "rightRules", …])` 临时加：与 `ec`（`/wiki/%s`）同 host，按路径区分（`/search` 是 D，`/wiki` 是 C），不加 host、不重新授权。`rightRules` 不进存储基线，T25、B20 自己写、写回，整份 storage.sync 快照兜底。
   - 编码：`util.mjs` 的 `trigger(port, q, ss)` 要求 q 已编码，`expectPair` 写死右侧是 engine-b；v0.5 步骤一律用 `ruleTrigger(port, raw, ss)`（内部 `encodeURIComponent`）和 `expectRight(port, engineId, raw)`（ec → `/wiki/<编码>`，eb、ed → `/search?q=<编码>`，与 `expandTemplate` 逐字相同，`test/e2e-v05.test.js` 守着）。中文查询经 CDP 打开，不走 xauto 键盘。查询都带一次性 token，(l) 按 token 核对 sync、local、session 记录键（`RECORD_KEYS`）与日志（`privacyProblems`）。
@@ -371,4 +375,4 @@ split-search/
   - S10：扩展用 `tabs.create`/`tabs.update` 发起的导航不带页面 `Referer`（`Sec-Fetch-Site` 分别是 `none`、`cross-site`），所以隐私说明可以写“页面网址不发”。对照：页面里点链接跨 origin 打开带 `Referer`。
   - S11：本扩展菜单项排在 Chrome 自带项之后、“检查”之前（倒数第二行），zh_CN 与 en 相同；选区落在别处时在图片上右键只有图片项；只有图片在选区里时本扩展两项收进标题为 `Split Search` 的子菜单。引擎名 `A&B %s` 经转义显示为 `A&B % s`，默认标题没有字符被当成助记键。
   - S12：e2e 测试配置里 `engine-u`、`page-u`、`engine-i` 三个 origin 都没有 host 权限；引擎 U 作左侧会进 DNR 的 `requestDomains`，但带 `_ss` 的网址不重定向。
-  - S14：“继续浏览上次打开的网页”会恢复拆分视图，`splitViewId` 与重启前相同，标签 id 全变；`storage.session` 清空，恢复的分屏两侧都没有记录。所以兜底判出的 `fallback-own` 按 `foreign` 处理确有必要。
+  - S14：“继续浏览上次打开的网页”会恢复拆分视图，`splitViewId` 与重启前相同，标签 id 全变；`storage.session` 清空，恢复的分屏两侧都没有记录。因此不能单凭 `splitViewId` 复用恢复的分屏。

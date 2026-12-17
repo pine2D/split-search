@@ -41,7 +41,7 @@ export async function handleCompleteMessage(msg, sender) {
   const win = await chrome.windows.get(tab.windowId, { populate: true });
   if (splitWindowType(win) !== "normal") return rejected("window_unsupported");
   // 已在分屏中，或已是本扩展的一对（如相邻对）：弹窗该显示的不是“补成分屏”，页面已经变了
-  const { splitViewId, ownership } = await inspectTab(tab, cfg.engines);
+  const { splitViewId, ownership } = await inspectTab(tab);
   if (splitViewId !== -1 || ownership === "own") return rejected("not_results_page");
   const right = cfg.engines.find(e => e.id === v.engineId);
   try {
