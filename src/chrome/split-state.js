@@ -2,6 +2,7 @@
 // 记录形状与归属规则见 lib/split-owner.js。storage 读写失败一律只记日志：
 // 读失败当作没有记录，写失败不影响已经打开的页面。
 import { recordKey, parseRecord, makeRecords, judgeOwnership, staleMarker } from "../lib/split-owner.js";
+import { serialQueue } from "../lib/serial.js";
 import { safeArgs } from "../lib/safe-error.js";
 
 const log = (...args) => console.error("[split-search]", ...safeArgs(args));
@@ -10,12 +11,7 @@ const log = (...args) => console.error("[split-search]", ...safeArgs(args));
 // clearPair 先读后删，不串行时紧随其后的 writePair 会被它删掉。每个操作自己吞掉错误，链不会断。
 // 跨上下文由动作入口的 pair-lock 保护（go、弹窗、SW）；本模块不重复拿锁，避免死锁。
 // 此队列仍保持同一动作内部的写入顺序；不得把旧快照带出锁后再写回。
-let queue = Promise.resolve();
-function serial(fn) {
-  const run = queue.then(fn);
-  queue = run.catch(() => {});
-  return run;
-}
+const serial = serialQueue();
 
 export async function readRecord(tabId) {
   try {

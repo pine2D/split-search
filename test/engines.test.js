@@ -1,8 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRESETS, DEFAULT_PAIR, ID_PATTERN, validateTemplate, mergeConfig, isIdTaken, engineOrigin, originPattern,
+import { PRESETS, DEFAULT_PAIR, ID_PATTERN, validateTemplate, canBeLeft, mergeConfig, isIdTaken, engineOrigin, originPattern,
   enginesFor, engineById, cleanImageEngines } from "../src/lib/engines.js";
 import { IMAGE_CATALOG } from "../src/lib/image-engines.js";
+
+test("canBeLeft 只看模板资格，作左侧的警告不影响资格", () => {
+  assert.equal(canBeLeft(PRESETS.find(e => e.id === "perplexity")), true);
+  assert.equal(canBeLeft({ url: "https://a.com/wiki/%s" }), false);
+  assert.equal(canBeLeft({ url: "https://a.com/" }), false);
+  assert.equal(canBeLeft(undefined), false);
+});
 
 test("validateTemplate: 合格的左侧模板", () => {
   assert.deepEqual(validateTemplate("https://kagi.com/search?q=%s"), { ok: true, canBeLeft: true, leftParam: "q" });

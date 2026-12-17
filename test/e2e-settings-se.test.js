@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  PREFIX, isOurs, snapshot, ensure, makeDefault, remove, restore, restorePending, bindSettings,
+  PREFIX, isOurs, snapshot, ensure, makeDefault, remove, restore, dropSnapshot, bindSettings,
 } from "../scripts/e2e/settings-se.mjs";
 
 const KAGI_URL = "https://kagi.com/search?token=SECRET123abc&q=%s";
@@ -140,7 +140,6 @@ test("restore({keepFile}): 恢复并读回核对，但保留快照；再次 rest
   const r2 = await restore(null, { ...opts(f, file), keepFile: true });
   assert.deepEqual(r2, { defaultKeyword: "google.com", defaultChanged: false, removed: [], warning: null });
   assert.equal(f.calls.some(c => /^(makeDefault|delete|add|edit)/.test(c)), false);
-  assert.equal(await restorePending(null, { ...opts(f, file), keepFile: true }), true);
   assert.equal(existsSync(file), true);
   await restore(null, opts(f, file));
   assert.equal(existsSync(file), false);
@@ -162,26 +161,27 @@ test("轮询失败的报错带上原始错误（区分页面/CDP 故障与没生
   await assert.rejects(ensure(null, MOCK, opts(g, file)), /读回没有看到网站搜索 sse2e.*（/);
 }));
 
-test("restorePending: 无快照返回 false 且不开页面；有遗留快照时先恢复再删文件", () => withDir(async file => {
+test("restore: 遗留快照在恢复过程中和核对后都保留，显式清理时才删除", () => withDir(async file => {
   const f = fakeSettings([...base().map(e => ({ ...e, default: false })), { id: 9, ...MOCK, default: true }]);
-  assert.equal(await restorePending(null, opts(f, file)), false);
-  assert.deepEqual(f.calls, []);
   writeFileSync(file, JSON.stringify({ defaultKeyword: "google.com", defaultName: "Google", ours: ["sse2e"] }));
   const page = f.page, seen = [];
   for (const k of ["rowAction", "list"]) {
     const orig = page[k];
     page[k] = async (...a) => { seen.push(existsSync(file)); return orig(...a); };
   }
-  assert.equal(await restorePending(null, opts(f, file)), true);
+  const restored = await restore(null, { ...opts(f, file), keepFile: true });
+  assert.equal(restored.defaultChanged, true);
   assert.ok(seen.length > 0 && seen.every(Boolean), "恢复过程中快照文件一直在");
+  assert.equal(existsSync(file), true);
+  dropSnapshot(file);
   assert.equal(existsSync(file), false);
   assert.deepEqual(f.entries, base());
 }));
 
-test("restorePending: 恢复失败时保留快照文件", () => withDir(async file => {
+test("restore: 恢复失败时保留快照文件", () => withDir(async file => {
   const f = fakeSettings([...base().map(e => ({ ...e, default: false })), { id: 9, ...MOCK, default: true }], { failMakeDefault: true });
   writeFileSync(file, JSON.stringify({ defaultKeyword: "google.com", defaultName: "Google", ours: ["sse2e"] }));
-  await assert.rejects(restorePending(null, opts(f, file)), /设为默认/);
+  await assert.rejects(restore(null, { ...opts(f, file), keepFile: true }), /设为默认/);
   assert.equal(existsSync(file), true);
   assert.equal(f.entries.some(e => e.keyword === "sse2e"), true, "默认没改回之前不删条目");
 }));

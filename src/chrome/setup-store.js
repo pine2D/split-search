@@ -5,7 +5,7 @@ import { countsAsSetup, addTryTab } from "../lib/setup-state.js";
 import { safeArgs } from "../lib/safe-error.js";
 
 export const DONE_KEY = "setupDone";
-export const TRY_KEY = "setupTryTabs";
+const TRY_KEY = "setupTryTabs";
 const NOTE_TIMEOUT_MS = 500; // go.html 最多为它等这么久，之后照常跳转（跳转会中断还没写完的这一步）
 
 const info = (...args) => console.info("[split-search]", ...safeArgs(args));

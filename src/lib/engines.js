@@ -49,8 +49,8 @@ export function validateTemplate(url) {
   return { ok: true, canBeLeft: leftParam !== null, leftParam };
 }
 
-function canBeLeft(engine) {
-  const r = validateTemplate(engine.url);
+export function canBeLeft(engine) {
+  const r = validateTemplate(engine?.url);
   return r.ok && r.canBeLeft;
 }
 

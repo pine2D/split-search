@@ -1,5 +1,6 @@
 // 设置页的写入与动作：串行写入（loadRaw → 改整键 → saveKeys / removeKeys）、提示、各区块用的 actions。
 // render / 当前配置由 options.js 经 bindActions 注入。
+import { serialQueue } from "../lib/serial.js";
 import { loadRaw, saveKeys, removeKeys } from "../chrome/config-store.js";
 import { notify, errorText, isGranted, joinSentences } from "./ui.js";
 import {
@@ -25,7 +26,7 @@ export const getPendingOrder = () => pendingOrder;
 export function bindActions(d) { deps = d; }
 const render = () => deps.render();
 
-let writeChain = Promise.resolve();
+const enqueueWrite = serialQueue();
 
 // patch 已经写进去之后再删键：storage.sync 没有“写入并删除”的原子操作，删键失败时重新读一次，
 // 键确实都不在了就算成功；否则抛 partial 错误（保留原因），提示改动已保存、只是有一项没清掉，不报成“保存失败”
@@ -42,7 +43,7 @@ async function removeAfterSave(keys) {
 
 // compute(raw) 返回 { ok, patch?, remove?, ... }；ok 时先写 patch（有的话），再删 remove 里的键。返回 compute 的结果。
 export function write(compute) {
-  const run = async () => {
+  return enqueueWrite(async () => {
     const raw = await loadRaw();
     const result = compute(raw);
     if (result.ok && result.patch) await saveKeys(result.patch);
@@ -51,10 +52,7 @@ export function write(compute) {
       else await removeKeys(result.remove);
     }
     return result;
-  };
-  const p = writeChain.then(run);
-  writeChain = p.catch(() => {});
-  return p;
+  });
 }
 
 // write 抛错时的提示：partial（改动已保存，有一项没清掉）用警告级的单独文案，其余是“保存失败”
@@ -210,7 +208,7 @@ export function flushOrderNow() {
   return flushOrder();
 }
 
-export async function flushOrder() {
+async function flushOrder() {
   const order = pendingOrder;
   if (!order) return;
   try {

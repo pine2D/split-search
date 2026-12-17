@@ -15,7 +15,7 @@ function matchEngine(u, engine) {
   if (!fixed.every(([k, val]) => u.searchParams.get(k) === val)) return null;
   const query = (u.searchParams.get(v.leftParam) ?? "").trim();
   if (!query) return null;
-  return { engine, query, fixed: fixed.length, pathLen: t.pathname.length };
+  return { engine, query, fixed: fixed.length };
 }
 
 // 没有 _ss 时建议默认组合的右侧；它恰好就是识别出的引擎时改建议默认组合的左侧
@@ -45,11 +45,11 @@ export function matchResultPage(url, cfg) {
       ?? (trig.right.id === hit.engine.id ? suggestFor(hit.engine.id, defaultPair) : trig.right.id);
     return { engine: hit.engine, query: hit.query, suggestedId };
   }
-  // 多个匹配时：固定参数多的 → 模板 pathname 长的 → 显示顺序靠前的
+  // 多个匹配时优先选固定参数多的，数量相同就保留显示顺序靠前的。
   let best = null;
   for (const e of engines) {
     const hit = matchEngine(u, e);
-    if (hit && (!best || hit.fixed > best.fixed || (hit.fixed === best.fixed && hit.pathLen > best.pathLen))) best = hit;
+    if (hit && (!best || hit.fixed > best.fixed)) best = hit;
   }
   if (!best) return null;
   const suggestedId = ruleSuggestion(cfg, best, trig) ?? suggestFor(best.engine.id, defaultPair);

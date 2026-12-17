@@ -36,7 +36,7 @@ test("固定参数多的优先", () => {
   assert.equal(m("https://www.google.com/search?q=x&tbm=isch").engine.id, "gimg");
   assert.equal(m("https://www.google.com/search?q=x").engine.id, "google");
 });
-test("固定参数一样多时 pathname 长的优先，再按显示顺序", () => {
+test("只匹配相同路径，固定参数一样多时按显示顺序", () => {
   const two = (order) => mergeConfig({ order, customEngines: [
     { id: "a", name: "A", url: "https://s.example/find?q=%s" },
     { id: "b", name: "B", url: "https://s.example/find?q=%s" },
@@ -44,6 +44,7 @@ test("固定参数一样多时 pathname 长的优先，再按显示顺序", () =
   assert.equal(matchResultPage("https://s.example/find?q=x", two(["b", "a"])).engine.id, "b");
   assert.equal(matchResultPage("https://s.example/find?q=x", two(["a", "b"])).engine.id, "a");
   assert.equal(matchResultPage("https://s.example/?q=x", two([])).engine.id, "c");
+  assert.equal(matchResultPage("https://s.example/find/more?q=x", two([])), null);
 });
 test("%s 在路径里不支持", () => assert.equal(m("https://www.google.com/maps/search/tokyo"), null));
 test("%s 只是参数值的一部分（leftParam 为空）不支持", () => {

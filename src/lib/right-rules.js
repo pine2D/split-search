@@ -5,9 +5,6 @@
 // 只作用于默认组合；命中的词只给弹窗和测试用，不进日志、不进记录。
 import { normalizeText, matchWord, stripWords, QUERY_CUT, QUERY_SCAN } from "./rule-text.js";
 
-// 其他模块和测试原来从这里取这两个函数，照旧可以
-export { normalizeText, matchWord };
-
 export const RULE_LIMITS = Object.freeze({ rules: 20, wordsPerRule: 30, wordsTotal: 60, wordLength: 32,
   queryScan: QUERY_SCAN, bytes: 8000 });
 // split-owner.js 本地另有一份，test/right-rules.test.js 比对两者相同
@@ -151,8 +148,7 @@ function ruleQuery(rule, query) {
 export function explainRule(cfg, record) {
   const rule = (cfg.rightRules ?? []).find(r => r.id === record?.rule);
   if (!rule || rule.off || rule.keep || rule.engine !== record.engine) return null;
-  const hit = matchesRule(scanQuery(record.query), rule);
-  return hit ? { ruleId: rule.id, hit } : null;
+  return matchesRule(scanQuery(record.query), rule);
 }
 
 // 设置页用：后面生效规则里永远轮不到的词（被前面生效规则命中）；script 规则被前面同种 script 规则挡住时报整条（word: null）

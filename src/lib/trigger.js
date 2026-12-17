@@ -1,14 +1,22 @@
 // 触发网址的生成与解析。纯逻辑，不得引用 chrome。
-import { ID_PATTERN, validateTemplate } from "./engines.js";
+import { ID_PATTERN, canBeLeft, validateTemplate } from "./engines.js";
 import { fail, codedError } from "./errors.js";
 
-export const MARKER = "_ss";
+const MARKER = "_ss";
 
 export function buildTriggerTemplate(left, rightId) {
-  const v = validateTemplate(left.url);
-  if (!v.ok || !v.canBeLeft) throw codedError("not_left", left.name);
-  const sep = left.url.includes("?") ? "&" : "?";
-  return `${left.url}${sep}${MARKER}=${left.id},${rightId}`;
+  if (!canBeLeft(left)) throw codedError("not_left", left.name);
+  return `${left.url}&${MARKER}=${left.id},${rightId}`;
+}
+
+// 设置页预览：组合未选全或左侧不合格时不显示触发网址。
+export function tryBuildTriggerTemplate(left, right) {
+  if (!left || !right) return null;
+  try {
+    return buildTriggerTemplate(left, right.id);
+  } catch {
+    return null;
+  }
 }
 
 // go.html 只会以 go.html?u=<原始网址> 的形式被打开

@@ -2,10 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decideLookup, besideIndex } from "../src/lib/lookup-decision.js";
 
-const base = { hasTab: true, inputOk: true, windowType: "normal", splitViewId: 7, ownership: "none", narrow: false };
+const base = { windowType: "normal", splitViewId: 7, ownership: "none", narrow: false };
 const cases = [
-  [{ hasTab: false }, "ignore"], [{ inputOk: false }, "ignore"],
-  [{ hasTab: false, windowType: "popup" }, "ignore"],
   [{ windowType: "popup" }, "other-window"], [{ windowType: "pip", ownership: "own", role: "page" }, "other-window"],
   [{ windowType: "none" }, "other-window"],
   [{ ownership: "own", role: "page" }, "reuse-split"],

@@ -2,7 +2,7 @@
 // 显示哪几步见 lib/setup-state.js。完成由 go.html 判定并写 storage.local 的 setupDone（chrome/setup-store.js），
 // 设置页开着、关着都一样；这里只读它、监听它的变化。“试搜示例”打开的标签 id 记进 storage.session 的 setupTryTabs，
 // go.html 据此不把它算成完成（它绕过了用户的网站搜索设置）。
-import { buildTriggerTemplate, expandTemplate } from "../lib/trigger.js";
+import { tryBuildTriggerTemplate, expandTemplate } from "../lib/trigger.js";
 import { setupView } from "../lib/setup-state.js";
 import { safeArgs } from "../lib/safe-error.js";
 import { acceptRevealSetup, isRevealSetup } from "../lib/messages.js";
@@ -95,16 +95,6 @@ function onRevealMessage(msg, sender, sendResponse) {
 
 // ---- 渲染 ----
 
-const checkIcon = () => icon("check");
-
-function triggerOf(left, right) {
-  try {
-    return left && right ? buildTriggerTemplate(left, right.id) : null;
-  } catch {
-    return null;
-  }
-}
-
 function grantButton(left) {
   const btn = authButton([left], ["setup_grant_left", left.name], { cls: "btn btn-primary", onDone: rerender });
   btn.id = "setup-grant";
@@ -195,7 +185,7 @@ export function renderSetup(el, { cfg, byId, granted }) {
   const leftGranted = !!left && granted.get(left.id) === true;
   announce(left, leftGranted);
   const v = setupView({ leftGranted, setupDone, justCompleted });
-  const info = { left, url: triggerOf(left, right), canCompare: cfg.engines.length > 1 };
+  const info = { left, url: tryBuildTriggerTemplate(left, right), canCompare: cfg.engines.length > 1 };
   let nodes = [];
   if (!left && v.mode !== "hidden" && v.mode !== "done") {
     nodes = [title("setup_title"), ht("p", { class: "hint hint-error" }, "guide_no_trigger")];
@@ -206,7 +196,7 @@ export function renderSetup(el, { cfg, byId, granted }) {
       h("div", { class: "setup-step", "data-step": "grant", "data-state": "todo" },
         ht("p", { class: "hint" }, "setup_regrant_text", left.name), h("div", { class: "step-actions" }, grantButton(left)))];
   } else if (v.mode === "done") {
-    nodes = [title(null, { class: "setup-done-title" }, checkIcon(), ht("span", null, "setup_done_title")),
+    nodes = [title(null, { class: "setup-done-title" }, icon("check"), ht("span", null, "setup_done_title")),
       ht("p", { class: "hint" }, "setup_done_text"),
       ht("a", { class: "step-link", href: "#guide-steps", onclick: openDetails }, "options_pair_changed_steps")];
   }

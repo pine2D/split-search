@@ -1,20 +1,15 @@
 // 设置页的纯逻辑：校验表单输入，根据原始存储（loadRaw 的结果）算出要写回的整键补丁。
 // 不碰 chrome.* 和 DOM，方便在 node 里单独验证。
 // 失败时只返回错误码（见 lib/errors.js），由页面翻译成当前语言。
-import { PRESETS, ID_PATTERN, validateTemplate, mergeConfig, isIdTaken, engineOrigin, cleanIdList } from "../lib/engines.js";
+import { PRESETS, ID_PATTERN, canBeLeft, validateTemplate, mergeConfig, isIdTaken, engineOrigin, cleanIdList } from "../lib/engines.js";
 import { catalogUrl, uniqueId, isAdded } from "../lib/engine-catalog.js";
 import { spec, fail, errorKey } from "../lib/errors.js";
 import { dropRulesFor } from "./rule-edits.js";
 
-export const NAME_MAX = 40;
+const NAME_MAX = 40;
 
 const presetOf = (id) => PRESETS.find(p => p.id === id);
 export const isPresetId = (id) => presetOf(id) !== undefined;
-
-export function canBeLeft(engine) {
-  const v = validateTemplate(engine?.url);
-  return v.ok && v.canBeLeft;
-}
 
 // “其他组合”生成器的选择 [leftId, rightId]。prev（用户改过的选择）两侧都还有效就保留；
 // 否则取初值：左取默认左侧（不能作左侧时退回第一个可作左侧的），右取第一个既不是默认右侧、也不是左侧的引擎，

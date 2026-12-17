@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { normalizeText as n, matchWord } from "../src/lib/rule-text.js";
 import * as R from "../src/lib/right-rules.js";
 import { RULE_ID as OWNER_RULE_ID } from "../src/lib/split-owner.js";
 
-const n = R.normalizeText;
 const E = (id, url) => ({ id, name: id.toUpperCase(), url });
 const ENGINES = [E("ea", "https://a.test/s?q=%s"), E("eb", "https://b.test/s?q=%s"), E("ec", "https://c.test/wiki/%s"), E("ed", "https://d.test/s?q=%s")];
 const W = (id, words, x) => ({ id, when: "words", words, off: null, ...x });   // x: { engine } 或 { keep: true }
@@ -33,32 +33,32 @@ test("parseWords：五种分隔符和换行、词内空格、去重、上限", (
 });
 
 test("matchWord 拉丁", () => {
-  for (const s of ["css grid", "(css)", "css,html"]) assert.ok(R.matchWord(n(s), "css"), s);
-  for (const s of ["scss", "cssom"]) assert.ok(!R.matchWord(n(s), "css"), s);
-  assert.ok(R.matchWord(n("js教程"), "js")); assert.ok(R.matchWord(n("学js"), "js")); assert.ok(!R.matchWord(n("jsonl"), "js"));
-  assert.ok(!R.matchWord(n("however to"), "how to")); assert.ok(R.matchWord(n("How　to center"), "how to"));  // RF1
-  assert.ok(R.matchWord(n("CÓMO hacer"), n("cómo")));
+  for (const s of ["css grid", "(css)", "css,html"]) assert.ok(matchWord(n(s), "css"), s);
+  for (const s of ["scss", "cssom"]) assert.ok(!matchWord(n(s), "css"), s);
+  assert.ok(matchWord(n("js教程"), "js")); assert.ok(matchWord(n("学js"), "js")); assert.ok(!matchWord(n("jsonl"), "js"));
+  assert.ok(!matchWord(n("however to"), "how to")); assert.ok(matchWord(n("How　to center"), "how to"));  // RF1
+  assert.ok(matchWord(n("CÓMO hacer"), n("cómo")));
 });
 
 test("matchWord 中日韩泰与混排", () => {
-  assert.ok(R.matchWord(n("苏轼百科"), "百科")); assert.ok(R.matchWord(n("서울에서"), "서울"));
+  assert.ok(matchWord(n("苏轼百科"), "百科")); assert.ok(matchWord(n("서울에서"), "서울"));
   // 词也先规范化（progress.md F1：NFKC 会把 U+0E33 拆成两个码点）
-  assert.ok(R.matchWord(n("วิธีทำอาหาร"), n("ทำอาหาร"))); assert.ok(R.matchWord(n("python教程"), "python"));
-  assert.ok(!R.matchWord(n("abc语言"), "c语言")); assert.ok(R.matchWord(n("学c语言"), "c语言"));
+  assert.ok(matchWord(n("วิธีทำอาหาร"), n("ทำอาหาร"))); assert.ok(matchWord(n("python教程"), "python"));
+  assert.ok(!matchWord(n("abc语言"), "c语言")); assert.ok(matchWord(n("学c语言"), "c语言"));
 });
 
 test("数字、重复出现、符号（RF2）", () => {
-  assert.ok(!R.matchWord(n("13d"), "3d")); assert.ok(R.matchWord(n("2026年"), "2026")); assert.ok(R.matchWord(n("happy py"), "py"));
-  assert.ok(!R.matchWord(n("happy"), "py"));
-  assert.ok(R.matchWord(n("objective-c++ 模板"), "c++")); assert.ok(R.matchWord(n("c# 入门"), "c#"));
-  assert.ok(R.matchWord(n("node.js 教程"), "node.js")); assert.ok(!R.matchWord(n("node.jsx"), "node.js"));
-  assert.ok(!R.matchWord("abc", ""));
+  assert.ok(!matchWord(n("13d"), "3d")); assert.ok(matchWord(n("2026年"), "2026")); assert.ok(matchWord(n("happy py"), "py"));
+  assert.ok(!matchWord(n("happy"), "py"));
+  assert.ok(matchWord(n("objective-c++ 模板"), "c++")); assert.ok(matchWord(n("c# 入门"), "c#"));
+  assert.ok(matchWord(n("node.js 教程"), "node.js")); assert.ok(!matchWord(n("node.jsx"), "node.js"));
+  assert.ok(!matchWord("abc", ""));
 });
 
 test("代理对与非 JOIN 端点", () => {
-  assert.ok(!R.matchWord("𐌰ab", "ab")); assert.ok(R.matchWord("𠀀ab", "ab")); assert.ok(R.matchWord("😀ab", "ab"));
-  assert.ok(!R.matchWord("ab𐌰", "ab")); assert.ok(R.matchWord("ab𠀀", "ab"));
-  assert.ok(R.matchWord("x$5", "$5")); assert.ok(R.matchWord("a#css", "#css"));
+  assert.ok(!matchWord("𐌰ab", "ab")); assert.ok(matchWord("𠀀ab", "ab")); assert.ok(matchWord("😀ab", "ab"));
+  assert.ok(!matchWord("ab𐌰", "ab")); assert.ok(matchWord("ab𠀀", "ab"));
+  assert.ok(matchWord("x$5", "$5")); assert.ok(matchWord("a#css", "#css"));
 });
 
 test("hasScript", () => {
@@ -138,7 +138,9 @@ test("cleanRules keeps strip only on words rules set to true", () => {
 
 test("explainRule（RF5）", () => {
   const rec = { engine: "ec", rule: "r1", base: "eb", query: "wiki x" };
-  assert.deepEqual(R.explainRule(cfg([W("r1", ["wiki"], { engine: "ec" })]), rec), { ruleId: "r1", hit: { by: "word", word: "wiki" } });
+  assert.deepEqual(R.explainRule(cfg([W("r1", ["wiki"], { engine: "ec" })]), rec), { by: "word", word: "wiki" });
+  assert.deepEqual(R.explainRule(cfg([S("r1", "han", { engine: "ec" })]), { ...rec, query: "中文" }),
+    { by: "script", script: "han" });
   for (const rules of [[], [W("r1", ["other"], { engine: "ec" })], [W("r1", ["wiki"], { engine: "ed" })],
     [W("r1", ["wiki"], { engine: "ec", off: "hidden" })], [W("r1", ["wiki"], { keep: true })], [S("r1", "han", { engine: "ec" })]])
     assert.equal(R.explainRule(cfg(rules), rec), null);

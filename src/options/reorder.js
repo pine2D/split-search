@@ -91,7 +91,7 @@ export function moveButtons(e, index, total, actions) {
 }
 
 // 每次移动播报一句“Google：第 2 位，共 5 个”。一次性的播报，不带 data-i18n
-export function announceMove(order, id, name) {
+function announceMove(order, id, name) {
   const p = movePosition(order, id);
   if (p) $("engines-status").textContent = t("engine_moved", name, p.pos, p.total);
 }

@@ -1,9 +1,10 @@
 // 触发网址：默认组合一条 + 自选组合生成器。分步引导和注意事项是 options.html 里的静态文字；
 // “开始使用”卡显示时，默认组合一段和 5 步说明都收进默认收起的 <details>（卡片里已有同样的网址和三个小步）。
-import { buildTriggerTemplate } from "../lib/trigger.js";
+import { canBeLeft } from "../lib/engines.js";
+import { tryBuildTriggerTemplate } from "../lib/trigger.js";
 import { urlBreakParts } from "../lib/url-break.js";
 import { h, ht, copyButton, authButton, option, disclosure } from "./ui.js";
-import { canBeLeft, generatorPick } from "./edits.js";
+import { generatorPick } from "./edits.js";
 import { t } from "../chrome/i18n.js";
 import { showTab, focusIn } from "./tabs.js";
 import { openSearchSettings, SEARCH_SETTINGS_URL } from "../chrome/options-page.js";
@@ -33,14 +34,6 @@ export function searchSettingsControl(id) {
   return h("div", { class: "settings-action" }, button, fallback);
 }
 
-function triggerOf(left, right) {
-  try {
-    return buildTriggerTemplate(left, right.id);
-  } catch {
-    return null;
-  }
-}
-
 // label 是复制按钮的 LabelSpec，ariaKey 是它带上复制对象的无障碍名称（见 ui.js 的 copyButton）。
 // 网址在 / ? & = , 之后插 <wbr>（lib/url-break.js），不从单词中间断开；<wbr> 不进 textContent，复制的仍是原字符串
 export function urlBox(url, label, ariaKey) {
@@ -67,7 +60,7 @@ export function renderTriggers(ctx) {
   const frag = document.createDocumentFragment();
 
   // 默认组合
-  const defUrl = dl && dr ? triggerOf(dl, dr) : null;
+  const defUrl = tryBuildTriggerTemplate(dl, dr);
   const def = h("div", { class: "trigger-default" },
     h("div", { class: "trigger-head" },
       ht("span", { class: "tag tag-accent" }, "guide_default_tag"),
@@ -110,7 +103,7 @@ export function renderTriggers(ctx) {
 // “开始使用”卡显示着时，只有默认组合的左侧把授权入口留在卡里；生成器选了别的未授权左侧照常提示
 function genOutput(left, right, { cfg, granted, refresh, setupShown }) {
   if (!left || !right) return [];
-  const url = triggerOf(left, right);
+  const url = tryBuildTriggerTemplate(left, right);
   if (!url) return [ht("p", { class: "hint hint-error" }, "guide_not_left", left.name)];
   const nodes = [urlBox(url, undefined, "guide_copy_gen_aria")];
   if (left.leftDiscouraged) nodes.push(leftWarn(left));

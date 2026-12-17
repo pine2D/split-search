@@ -26,7 +26,7 @@ export function popupView(pair, cfg) {
   const { kind } = pair;
   const record = pair.right.record;
   const auto = kind === "search" && record?.rule
-    ? { base: switchTarget(pair, c, record.base), hit: explainRule(c, record)?.hit ?? null }
+    ? { base: switchTarget(pair, c, record.base), hit: explainRule(c, record) }
     : null;
   return {
     kind,

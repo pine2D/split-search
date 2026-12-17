@@ -15,7 +15,6 @@ import { kagiGate } from "./setup.mjs";
 import { KAGI_SS } from "../settings-kagi.mjs";
 
 const fallback = ASSISTED_2.find(s => s.id === "T12");
-export const T12_WORDS = ["xkagi", "xkagikw"];
 
 // Kagi ｜ Bing 分屏：左 kagi.com/search、右 Bing，两侧 q 都是 text（左侧去掉了 _ss）
 export const kagiBingPair = (st, text) => splitPairs(st).find(([l, r]) => isSearch(l.url, "kagi.com", text) && isSearch(r.url, BING, text));

@@ -157,10 +157,6 @@ export async function measureTab(browser, ext, wid, tabId, { xi = defaultXi, set
   return { rect: uniqueSegment(segments, originX), segments, originX, y: originY + g.mid, bg, state: w.state };
 }
 
-export async function tabRect(browser, ext, wid, tabId, opts) {
-  return (await measureTab(browser, ext, wid, tabId, opts)).rect;
-}
-
 // 嵌套模式：新窗口出现 clickAfterMs 后焦点仍不在它上面，就在它的页面中心左键点一下（只点一次）。
 // 移动后、点击前断言指针在这个新窗口上（xi.click 的 expectWindow），不在就抛错、不点
 async function focusClick(browser, targetId, wid, xi) {

@@ -89,7 +89,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
        当前标签不导航，右侧在它右边后台打开（窄窗口开相邻标签记 adjacent），两侧记 search；回 { ok: true, mode: split|adjacent|plain } 或 { ok: false, code }
   右键菜单（ss-lookup-text 选区、ss-lookup-image 图片，只在 http(s) 页面、图片只认 http(s) 网址；chrome/menus.js 每次 removeAll 后重建，标题经 t()，安装、启动和 sync 任何变化时重建）：
     contextMenus.onClicked → SW 全局串行链（lib/serial.js，与 complete-split 共用；每次在链上重新 tabs.get、inspectTab 再判定）→ chrome/lookup-actions.js：
-       lib/lookup-input.js 只读 selectionText/editable/mediaType/srcUrl（选区规范化后截到 500 码点，editable 不处理）→ lib/lookup-decision.js 八行判定：
+       lib/lookup-input.js 只读 selectionText/editable/mediaType/srcUrl（选区规范化后截到 500 码点，editable 不处理）→ handleMenuClick 忽略无效标签和输入（第 1 行），其余交给 lib/lookup-decision.js（第 2–8 行）：
        1 ignore（没有 tab、输入无效）  2 other-window（窗口不能分屏：在 lastSplitWindow() 开普通标签，不写记录）
        3 reuse-split（分屏中、own、当前标签是 page 一侧：tabs.update 查询一侧，整对改写 engine/query/input）
        4 beside-split（分屏中的其他一切情况：在分屏右边开普通标签，不写记录）
@@ -183,10 +183,10 @@ split-search/
 │   ├── options/image-edits.js    以图搜图引擎的纯逻辑：新增、从引擎库添加、删除、选用
 │   ├── options/rules.js          “搜索组合”tab 里紧跟默认组合卡的规则卡（静态的 `section#rules-card`、`h2#rules-title`，渲染填 `#rules-body`；默认展开、卡里没有折叠区，`#rule-list` 的 aria-labelledby 指向 rules-title，“新增规则” `#rule-add` 是小按钮）：规则列表（`#rule-list > li[data-id]`，行内“编辑”“上移”“下移”，暂不生效与被挡住的词各一行说明）与规则对话框（`#rule-dialog`：“这些词”/“某种文字”单选、`#rule-words`、`#rule-script`、`#rule-engine`，“这些词”下的复选框 `#rule-strip`“搜索时去掉这些词”与说明 `#rule-strip-hint`（都在 `#rule-words-field` 里，切到“某种文字”只隐藏、保留勾选；打开时回填、提交带 strip），编辑时底栏 `#rule-dlg-delete` 经 confirmStep 点两次）；带 strip 的规则行在目标引擎后追加 `.rule-strip`（`options_rules_strip_row`，文字说明、不只靠颜色）；点外部经 dialogs.js 的 lightDismiss（带 form，改过先问）；增删改移都调 actions.js 的 addRule/editRule/moveRule/removeRule
 │   ├── options/rule-edits.js     规则的纯逻辑：buildRule（只在 words 规则且 strip === true 时写 `strip: true`，取消勾选或切到 script 时不写）、addRule/editRule/moveRule/removeRule（按最新存储重新校验，另一页已删报 rule_gone，规则删光时 remove rightRules）、dropRulesFor/countRulesFor（删除自定义引擎连带删规则、引擎对话框 `#dlg-rules-hint` 的条数）、engineChoices/targetLabel（右侧下拉与行文字，含 KEEP“默认组合的右侧”）
-│   ├── lib/engines.js            预置引擎、模板校验、配置合并、引擎的精确 origin 与权限模式（engineOrigin、originPattern，设置页与弹窗共用）
-│   ├── lib/trigger.js            触发网址生成与解析、模板展开、replaceQuery（v0.7，去词时改写左侧网址：只换左侧 %s 所在参数的值为 encodeURIComponent(查询)，其余段、顺序和 # 之后逐字保留；按原文比参数名，参数不是恰好出现一次或网址没有 ? 时抛错）
+│   ├── lib/engines.js            预置引擎、模板校验与左侧资格（canBeLeft）、配置合并、引擎的精确 origin 与权限模式（engineOrigin、originPattern，设置页与弹窗共用）
+│   ├── lib/trigger.js            触发网址生成与解析（设置页统一用 tryBuildTriggerTemplate 预览）、模板展开、replaceQuery（v0.7，去词时改写左侧网址：只换左侧 %s 所在参数的值为 encodeURIComponent(查询)，其余段、顺序和 # 之后逐字保留；按原文比参数名，参数不是恰好出现一次或网址没有 ? 时抛错）
 │   ├── lib/rules.js              DNR 规则构造
-│   ├── lib/right-rules.js        关键词规则（v0.5；只 import lib/rule-text.js，并 re-export 它的 normalizeText、matchWord）：parseWords、cleanRules（mergeConfig 读时清洗，标 off：hidden/missing/left；只给 words 规则保留 `strip: true`，其他值和 script 规则上的都丢掉）、hasScript（han/kana/hangul/cyrillic）、ruleRight（go.html 与 ⑦ 共用的唯一入口，返回 null 或 { ruleId, engine: Engine|null, query }：engine 为 null 即命中但右侧不换（keep 或引擎就是当前右侧）；命中的规则带 strip 时 query 是 stripWords 去词后的，否则是入参）、explainRule（弹窗重算命中）、shadowedWords、nextRuleId、rulesBytes；常量 RULE_LIMITS、RULE_ID、SCRIPTS、SCRIPT_KEYS（句中用的文字名）、SCRIPT_OPTION_KEYS（规则对话框下拉选项，es 首字母大写）
+│   ├── lib/right-rules.js        关键词规则（v0.5，文本处理见 lib/rule-text.js）：parseWords、cleanRules（mergeConfig 读时清洗，标 off：hidden/missing/left；只给 words 规则保留 `strip: true`，其他值和 script 规则上的都丢掉）、hasScript（han/kana/hangul/cyrillic）、ruleRight（go.html 与 ⑦ 共用的唯一入口，返回 null 或 { ruleId, engine: Engine|null, query }：engine 为 null 即命中但右侧不换（keep 或引擎就是当前右侧）；命中的规则带 strip 时 query 是 stripWords 去词后的，否则是入参）、explainRule（弹窗重算命中，返回命中原因或 null）、shadowedWords、nextRuleId、rulesBytes；常量 RULE_LIMITS、RULE_ID、SCRIPTS、SCRIPT_KEYS（句中用的文字名）、SCRIPT_OPTION_KEYS（规则对话框下拉选项，es 首字母大写）
 │   ├── lib/rule-text.js          关键词规则的文本处理（v0.7，无 import）：normalizeText（NFKC、小写、拉丁去变音、空白合一）、findWord（规范化查询里某个词全部不重叠出现的 UTF-16 区间：英文等端点是连写字符时按整词，中日韩泰等按子串，词内空格匹配任意空白）、matchWord（findWord 非空）、stripWords(query, words)（去掉每个词的全部出现：前 4000 码点逐码点规范化建映射，与 normalizeText 对不上就返回原查询；只看规范化后前 1000 码点，长词优先、跳过与已删区间重叠的；删原文对应码点（并进字母的组合变音符跟着删，只切到某码点产出一部分的那处不删），后接未截部分，空白并一、去首尾；什么都没删或去完为空返回原查询）；常量 QUERY_CUT = 4000、QUERY_SCAN = 1000（right-rules.js 的 RULE_LIMITS.queryScan、scanQuery 用它们）
 │   ├── lib/split-decision.js     分屏动作判定
 │   ├── lib/options-route.js      设置页 tab 路由（纯逻辑）：TAB_KEYS、tabHash、routeFromHash（#tab-<key> → tab；#setup、#guide-steps → 定位请求；其余含元素 id 都认不出）、initialTab（#tab-* 优先，卡片显示（steps、regrant）进 ①，否则 ②）、stepTab（方向键、Home/End 换到哪个 tab）、errorTab（go.html 错误码 → add | engines | null）
@@ -199,9 +199,9 @@ split-search/
 │   ├── lib/result-match.js       识别搜索结果页（⑦）：带 _ss 时只按 _ss 声明的左侧引擎认；否则比 origin、pathname、固定参数与 %s 所在参数；suggestedId 先经 ruleSuggestion → ruleRight（只影响建议排序）
 │   ├── lib/messages.js           complete-split 消息校验（发送方、字段、引擎 id）；reveal-setup 校验（isRevealSetup、acceptRevealSetup：发送方是弹窗、tabId 是本页）与 pickOptionsTab（从 getContexts 结果里挑已开的设置页）
 │   ├── lib/lookup-input.js       右键输入处理：选区规范化与截断、editable、图片 srcUrl 只认 http(s)
-│   ├── lib/lookup-decision.js    右键查询判定表（八行）与普通标签的位置
+│   ├── lib/lookup-decision.js    有效右键查询的判定（第 2–8 行）与普通标签的位置
 │   ├── lib/menu-spec.js          右键菜单两项的属性与标题（引擎名里 & 写成 &&、%s 拆成 % s）
-│   ├── lib/serial.js             串行队列（SW 全局串行链、菜单重建各用一条）
+│   ├── lib/serial.js             串行队列（SW 动作、菜单重建、DNR 重建、分屏记录写入、设置页写入分别排队）
 │   ├── lib/cycle.js              快捷键轮换：下一个参与轮换的引擎（搜索对跳过当前左侧，查询对不受影响；弹窗候选同样不含搜索对的左侧）
 │   ├── lib/setup-state.js        “开始使用”卡的纯逻辑：setupView（steps / regrant / done / hidden 与每步状态）、countsAsSetup（go.html 写成一对 search 记录后：setupDone 不是 true、涉及的标签都不在 setupTryTabs 里才算完成）、addTryTab（去重、只留最近 50 个）
 │   ├── lib/engine-id.js          新增引擎时按名称自动生成 id（回退网址 host、再回退 engine，按 -2…-99 去重，两类引擎共用命名空间）

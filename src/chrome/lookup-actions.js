@@ -134,7 +134,7 @@ export async function handleMenuClick(info, tab) {
   const { splitViewId, splitTabs, peer, record, ownership } = await inspectTab(fresh, []);
   const narrow = isNarrow(win.width, cfg.narrowFallback);
   const action = decideLookup({
-    hasTab: true, inputOk: true, windowType: splitWindowType(win), splitViewId, ownership,
+    windowType: splitWindowType(win), splitViewId, ownership,
     role: record?.role, narrow,
   });
   await RUN[action]({ tab: fresh, splitViewId, splitTabs, peer, url, engine, query, input, narrow });

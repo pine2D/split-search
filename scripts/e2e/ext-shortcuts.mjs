@@ -148,7 +148,6 @@ async function change(browser, command, keys) {
 
 export const bindShortcut = (browser, command, keys) => change(browser, command, keys);
 export const clearShortcut = (browser, command) => change(browser, command, "");
-export const readShortcut = (browser, command = COMMAND) => withShortcuts(browser, command, page => page.binding());
 
 // 按快照改回运行前的绑定并删掉快照；没有快照返回 null。失败时保留快照（下次收尾或启动再试）
 export async function restoreShortcut(browser) {

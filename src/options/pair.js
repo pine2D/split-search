@@ -1,9 +1,10 @@
 // “搜索组合”tab 的默认组合卡（#pair-body）：左右两个窗格、Chrome 设置核对说明与改了组合后的提示、窄窗口与联动关闭开关、
 // 左侧未授权的提示框、末行指向“添加到 Chrome”的指引。关键词规则在紧跟其后的规则卡里（options.js 渲染 #rules-body）。
 // render 由 options.js 传入（不 import options.js，免得循环）。
-import { buildTriggerTemplate } from "../lib/trigger.js";
+import { canBeLeft } from "../lib/engines.js";
+import { tryBuildTriggerTemplate } from "../lib/trigger.js";
 import { h, ht, authButton, option } from "./ui.js";
-import { setDefaultPair, canBeLeft, setNarrowFallback, setClosePairTogether, notePairChange, pairChangedView, pairSavedKey } from "./edits.js";
+import { setDefaultPair, setNarrowFallback, setClosePairTogether, notePairChange, pairChangedView, pairSavedKey } from "./edits.js";
 import { act } from "./actions.js";
 import { urlBox, revealGuideSteps } from "./guide.js";
 import { requestReveal } from "./setup.js";
@@ -20,14 +21,6 @@ function pickerPanes(leftSel, rightSel) {
     pane("left", "label", ht("span", null, "common_left"), leftSel),
     pane("right", "label", ht("span", null, "common_right"), rightSel),
     "pair-pickers");
-}
-
-function triggerOf(left, right) {
-  try {
-    return left && right ? buildTriggerTemplate(left, right.id) : null;
-  } catch {
-    return null;
-  }
 }
 
 // 左键交给页内的 reveal（切到“添加到 Chrome”并定位）；中键、Ctrl+点照常按 href 新开
@@ -48,7 +41,7 @@ function changedNote(show, left, right) {
       ht("p", null, "options_pair_changed_setup"),
       revealLink("#setup", "options_pair_changed_continue", () => requestReveal("setup")));
   }
-  const url = triggerOf(left, right);
+  const url = tryBuildTriggerTemplate(left, right);
   const label = t("guide_pair_label", left?.name ?? "", right?.name ?? "");
   return h("div", { class: "callout", id: "pair-changed" },
     ht("p", null, "options_pair_changed", label),

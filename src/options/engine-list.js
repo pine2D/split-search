@@ -1,7 +1,7 @@
 // 引擎列表、已隐藏的预置引擎、新增 / 编辑对话框。
 import { h, ht, authButton, clearFieldErrors, showFieldErrors, confirmStep } from "./ui.js";
-import { canBeLeft, describeTemplate, isPresetId } from "./edits.js";
-import { PRESETS } from "../lib/engines.js";
+import { describeTemplate, isPresetId } from "./edits.js";
+import { PRESETS, canBeLeft } from "../lib/engines.js";
 import { suggestId, takenIn } from "../lib/engine-id.js";
 import { t, setI18nText } from "../chrome/i18n.js";
 import { icon } from "../ui/icons.js";
@@ -142,7 +142,7 @@ export function setupEngineDialog(actions, getCfg) {
   });
 }
 
-export function openEngineDialog(mode, engine) {
+function openEngineDialog(mode, engine) {
   const dlg = document.getElementById("engine-dialog");
   const form = document.getElementById("engine-form");
   dialogState = { mode, id: engine?.id ?? null, engine: mode === "edit" ? engine : null, idEdited: false };

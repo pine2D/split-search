@@ -5,7 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn as nodeSpawn, execFile } from "node:child_process";
 
-export const MODES = ["xephyr", "xvfb", "host"];
 export const BIN = { xephyr: "Xephyr", xvfb: "Xvfb" };
 // 测试窗口 CSS 1600×1000 × 包装脚本固定的 --force-device-scale-factor=1.5
 export const DEFAULT_SIZE = "2400x1500";

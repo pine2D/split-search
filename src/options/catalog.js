@@ -52,7 +52,7 @@ export function setupCatalogDialog(actions) {
   lightDismiss(dialog(), { onClose: () => dialog().close() }); // 点外部同“关闭”
 }
 
-export function openCatalogDialog(cfg, viaKeyboard = true) {
+function openCatalogDialog(cfg, viaKeyboard = true) {
   renderBody(cfg);
   if (!dialog().open) showDialog(dialog(), viaKeyboard);
 }

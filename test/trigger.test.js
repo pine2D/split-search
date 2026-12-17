@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRESETS, mergeConfig } from "../src/lib/engines.js";
 import { TRIGGER_REGEX } from "../src/lib/rules.js";
-import { buildTriggerTemplate, extractOriginalUrl, stripMarker, parseTrigger, expandTemplate, replaceQuery } from "../src/lib/trigger.js";
+import { buildTriggerTemplate, tryBuildTriggerTemplate, extractOriginalUrl, stripMarker, parseTrigger, expandTemplate, replaceQuery } from "../src/lib/trigger.js";
 
 const kagi = PRESETS.find(e => e.id === "kagi");
 const wiki = { id: "wiki", name: "Wiki", url: "https://en.wikipedia.org/wiki/%s" };
@@ -14,6 +14,13 @@ test("buildTriggerTemplate", () => {
   assert.equal(buildTriggerTemplate({ id: "x", name: "X", url: "https://x.com/s?q=%s" }, "bing"), "https://x.com/s?q=%s&_ss=x,bing");
   assert.throws(() => buildTriggerTemplate({ id: "w", name: "W", url: "https://w.org/wiki/%s" }, "google"),
     { message: "not_left", code: "not_left", args: ["W"] });
+});
+test("tryBuildTriggerTemplate 保留已有参数，缺少引擎或左侧不合格时不生成网址", () => {
+  const left = { id: "x", url: "https://x.com/?ia=web&q=%s" };
+  assert.equal(tryBuildTriggerTemplate(left, wiki), "https://x.com/?ia=web&q=%s&_ss=x,wiki");
+  assert.equal(tryBuildTriggerTemplate(null, wiki), null);
+  assert.equal(tryBuildTriggerTemplate(kagi, undefined), null);
+  assert.equal(tryBuildTriggerTemplate(wiki, kagi), null);
 });
 test("extractOriginalUrl 保留原始网址里的 & 和 +", () => {
   assert.equal(extractOriginalUrl("?u=https://kagi.com/search?q=a+b&_ss=kagi,google"), "https://kagi.com/search?q=a+b&_ss=kagi,google");

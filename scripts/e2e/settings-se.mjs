@@ -249,12 +249,6 @@ export function dropSnapshot(file = SE_SNAPSHOT_FILE) {
   if (existsSync(file)) unlinkSync(file);
 }
 
-export async function restorePending(browser, opts = {}) {
-  if (!existsSync(opts.file ?? SE_SNAPSHOT_FILE)) return false;
-  await restore(browser, opts);
-  return true;
-}
-
 // ctx.se：绑定当前浏览器（重启后 getBrowser 返回新的）。ensure / makeDefault 前没有快照就先拍一个，保证结束时能恢复。
 // 步骤只能把默认切到 sse2e 条目；切回用户条目只在 restore 里做
 export function bindSettings(getBrowser, opts = {}) {

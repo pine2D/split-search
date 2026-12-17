@@ -49,10 +49,9 @@ async function cycleRight() {
 }
 
 // 串行化：后一次重建一定读到最新配置，旧配置不会后写覆盖新配置。
-let chain = Promise.resolve();
+const ruleQueue = serialQueue();
 function rebuildRules() {
-  chain = chain.then(doRebuild, doRebuild);
-  return chain;
+  return ruleQueue(doRebuild);
 }
 
 // 监听器必须在顶层同步注册（MV3 service worker 要求）。
