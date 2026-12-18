@@ -138,6 +138,29 @@ test("cycle-right：在本扩展分屏里把右侧换成下一个引擎（Bing �
   assert.equal(state.session.get("split:10").engine, "google");
 });
 
+test("cycle-right：对调两侧后，无论焦点在哪边，搜索对换当前右侧，查询对只换查询标签", async () => {
+  // 互换后 11 在左、10 在右。搜索对跳过左侧的 Bing，查询对从左侧的 Bing 继续轮换。
+  for (const [kind, target] of [["search", 10], ["lookup", 11]]) {
+    for (const active of [10, 11]) {
+      reset({ tabs: {
+        10: { ...L, index: 1, active: active === 10 },
+        11: { ...R, index: 0, active: active === 11 },
+      } });
+      if (kind === "lookup") {
+        state.session.set("split:10", { ...rec(11, ""), role: "page", input: "text" });
+        state.session.set("split:11", { ...rec(10, "bing"), role: "lookup", input: "text" });
+      }
+      const expected = structuredClone(state.session);
+      expected.get("split:" + target).engine = "ddg";
+      await press();
+      const context = `${kind}, active=${active}`;
+      assert.deepEqual(updates(), [["tabs.update", target, { url: "https://duckduckgo.com/?q=" + encodeURIComponent(QUERY) }]], context);
+      assert.deepEqual(state.session, expected, context);
+    }
+  }
+  assert.equal(console.error.mock.callCount(), 0);
+});
+
 test("cycle-right：跳过 cycleExclude 里的引擎和当前左侧", async () => {
   state.sync = { cycleExclude: ["ddg", "perplexity"] };
   await press();
@@ -244,6 +267,28 @@ test("cycle-right：图片查询对按以图搜图引擎轮换，不看 cycleExc
   assert.equal(state.session.get("split:11").engine, "bing-img");
   assert.equal(state.session.get("split:11").role, "lookup");
   assert.deepEqual(state.session.get("split:10"), lookup(11, "page", ""));
+});
+
+test("权限变动触发的 DNR 重建失败只记一次日志，排队的下一次仍按最新配置重建", async (t) => {
+  const calls = [];
+  t.mock.method(chrome.declarativeNetRequest, "updateDynamicRules", async (rules) => {
+    calls.push(rules);
+    if (calls.length === 1) {
+      // 让两个权限事件都有机会启动。在第一次更新结束前换配置，验证第二次按顺序重新读取。
+      await new Promise(resolve => setImmediate(resolve));
+      state.sync = { customEngines: [{ id: "extra", name: "Extra", url: "https://extra.test/?q=%s" }] };
+      throw new Error("mock DNR failure");
+    }
+  });
+  await Promise.all([
+    listeners["permissions.onAdded"][0]({}),
+    listeners["permissions.onRemoved"][0]({}),
+  ]);
+  assert.deepEqual(calls.map(r => r.removeRuleIds), [[1], [1]]);
+  assert.deepEqual(calls.map(r => r.addRules.map(rule => rule.id)), [[1], [1]]);
+  assert.deepEqual(calls.map(r => r.addRules[0].condition.requestDomains.includes("extra.test")), [false, true]);
+  assert.equal(console.error.mock.callCount(), 1);
+  assert.deepEqual(console.error.mock.calls[0].arguments.slice(0, 2), ["[split-search]", "rebuildRules failed"]);
 });
 
 test("storage.onChanged（sync）任何变化都完整重建右键菜单", async () => {
