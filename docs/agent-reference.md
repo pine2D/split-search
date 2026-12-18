@@ -73,7 +73,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
           │                   → 然后 location.replace(左侧网址)
           ├─ 当前标签在“本扩展的分屏”中（判定见 spec 5.3；当前标签是 page 一侧时整对改写成 search 对）：tabs.update(另一侧, 右侧) → location.replace(左侧)
           └─ 当前标签在其他分屏中（含查询对的 lookup 一侧、无记录或记录失效的分屏）：在该分屏右边新建一对，原分屏两侧不动，见 spec 5.3
-      5. 首次真实触发判定：动作确实写成一对 search 记录时（split-actions 的返回值带 pair：新建分屏、相邻对、在旁边或别的窗口新开一对，以及在本扩展的一对里重新搜索；退化成普通标签、记录没写成都不带），
+      5. 首次真实触发判定：动作确实写成一对 search 记录时（split-actions 的返回值带 pair：新建分屏、相邻对、在旁边或别的窗口新开一对，以及在本扩展的一对里重新搜索；退回普通标签、无法确认分屏或记录写入失败时都不带），
          跳转前经 chrome/setup-store.js 的 noteSearchPair（最多等 500 ms、从不抛错）：读 storage.local 成功、setupDone 尚未标为 true，且当前标签和这一对都不在 storage.session 的 setupTryTabs（设置页“试搜示例”打开的标签 id）里，
          就写 setupDone: true（lib/setup-state.js 的 isRealTrigger 排除示例）。运行时用 hasSuccessfulTrigger 表示真实触发曾成功建立并记录一对搜索结果；Chrome 当前的默认搜索由用户在 Chrome 设置中核对。读写失败只记 info 日志。⑦ 补成分屏、右键查询不写；设置页只监听 setupDone 的变化
   工具栏弹窗（popup/）与快捷键 cycle-right（默认不绑定，background.js 的 onCommand）：经 chrome/engine-switch.js 的 ownedPair 核实记录。保留 source，只切换 target 的引擎（搜索对按当前标签顺序切换右侧，查询对按角色切换 lookup），关键词取自记录（只在 storage.session，不进 sync，不外发）。搜索对的候选与轮换都跳过当前左侧引擎（lib/cycle.js、lib/popup-view.js）；不在本扩展分屏里时弹窗按设置进度分三档（lib/popup-view.js 的 idleView，popup/idle.js 读 storage.local 的 setupDone 和默认组合左侧引擎的授权，origin 用 lib/engines.js 的 originPattern，与设置页共用；读不出来按 ready）：setup（左侧没授权）显示工具栏试用说明和“打开设置”，只有一个可见文字引擎时提示添加或恢复引擎；regrant 时提示重新授予左侧权限。try（左侧已授权、hasSuccessfulTrigger 为 false）显示地址栏用法、查看设置步骤的入口、默认组合和快捷键状态。其余情况归入 ready，省去设置步骤入口。两个设置入口先经 runtime.getContexts（TAB，不需要 tabs 权限；不用 documentUrls 过滤，它要求网址连 hash 一字不差）找已开的设置页，lib/messages.js 的 pickOptionsTab 按路径认 options/options.html（任何 hash、查询串都算），优先弹窗所在窗口里的、其次第一个；找到就同步发出 tabs.update(active)、windows.update(focused) 和 runtime.sendMessage({ type: "reveal-setup", tabId })（同一窗口换活动标签时弹窗会被立即关掉，所以三个调用不逐个 await；不等回复，没有接收者等拒绝只记 info），设置页（options/setup.js）只接受发送方是本扩展 popup/popup.html、tabId 等于 tabs.getCurrent() 的那条（广播会送到所有设置页；监听在页面脚本加载时就注册（listenReveal），不等文案；还没读到自己的标签 id 时先等那次读取，只有这时返回 true 留着回复通道），做与 #setup 相同的 reveal 后回复 { ok: true }（首次渲染前到达时定位留到去掉 loading 之后），SW 对这个 type 不回复、不记日志；没找到或切换失败退回 tabs.create 打开 options/options.html#setup。设置页显示出来（或收到 reveal-setup）后若卡片在显示，先切到“添加到 Chrome”tab（从别的 tab 切过来时写 `#tab-add`），再滚到卡片、焦点给卡片标题；卡片不显示时什么都不做，也不切 tab。图片查询对在以图搜图引擎里换、轮换不看 cycleExclude。
@@ -86,7 +86,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
     → 点引擎：runtime.sendMessage({ type: "complete-split", tabId, engineId })（不带网址和关键词）
     → SW 的 runtime.onMessage（return true 后 sendResponse 异步回复）：lib/messages.js 校验发送方是本扩展的 popup/popup.html、字段合法
     → 在 SW 全局串行链上执行 chrome/complete-actions.js：重新 tabs.get、重新识别、windows.get（populate）必须能分屏、inspectTab 重新判定，条件仍满足才 openRightPair：
-       当前标签不导航，右侧在它右边后台打开（窄窗口开相邻标签记 adjacent），两侧记 search；回 { ok: true, mode: split|adjacent|plain } 或 { ok: false, code }
+       当前标签不导航，右侧在后台打开。确认分屏（split）或窄窗口按计划打开相邻标签（adjacent）时尝试写入两条 search 记录，plain 不写记录。回 { ok: true, mode: split|adjacent|plain } 或 { ok: false, code }
   右键菜单（ss-lookup-text 选区、ss-lookup-image 图片，只在 http(s) 页面、图片只认 http(s) 网址；chrome/menus.js 每次 removeAll 后重建，标题经 t()，安装、启动和 sync 任何变化时重建）：
     contextMenus.onClicked → SW 全局串行链（lib/serial.js，与 complete-split 共用；每次在链上重新 tabs.get、inspectTab 再判定）→ chrome/lookup-actions.js：
        lib/lookup-input.js 只读 selectionText/editable/mediaType/srcUrl（选区规范化后截到 500 码点，editable 不处理）→ handleMenuClick 忽略无效标签和输入（第 1 行），其余交给 lib/lookup-decision.js（第 2–8 行）：
@@ -215,7 +215,7 @@ split-search/
 │   ├── lib/errors.js             错误码：lib 和设置页逻辑只返回码，页面经 t("err_<code>") 显示
 │   ├── chrome/i18n.js            页内文案加载器：t()，fetch 读包内 _locales，按 uiLocale 切换
 │   ├── chrome/config-store.js    storage.sync 读写封装；顶层键 uiLocale（"auto"|"en"|"zh_CN"|"zh_TW"|"es"）、narrowFallback（缺省 true）、closePairTogether（仅 true 开启，缺省 false；此键的写入/删除也持 pair-lock）、cycleExclude（不参与轮换的引擎 id 数组）、lookupEngine（查词引擎 id，缺省跟随默认组合右侧，不写默认值）、imageEngine（所选以图搜图引擎 id，缺省 lens）、imageEngines（自定义以图搜图引擎 { id, name, url }[]）、rightRules（关键词规则 { id, when: words|script, words?, script?, engine? | keep: true, strip?: true }[]，有序，键不存在即没有规则，删光时 removeKeys；strip 只在 words 规则上、不勾选时不写这个键）；自定义引擎可带 leftDiscouraged
-│   ├── chrome/split-actions.js   分屏动作执行。openRightPair 返回 { mode, pair }，mode 是实际打开方式（split / adjacent / plain），pair 仅在记录写入成功时包含两个标签 id，否则为 null
+│   ├── chrome/split-actions.js   分屏动作执行。openRightPair 返回 { mode, pair }。split 表示已确认分屏，adjacent 表示窄窗口下按计划打开相邻标签。退回普通标签或两次复核仍无法确认分屏时都返回 plain，不写配对记录。pair 仅在记录写入成功时包含两个标签 id，否则为 null
 │   ├── chrome/split-state.js     记录读写与 inspectTab（按标签位置和记录检查归属，读失败视为该侧无记录）；writePair 返回是否写成、透传 autoA/autoB；writeEngine 去掉 rule/base
 │   ├── chrome/setup-store.js     “开始使用”卡的存储：storage.local 沿用 setupDone 键（readTriggerSuccess 读取，go.html 经 noteSearchPair 首次记录成功）与 storage.session 的 setupTryTabs（rememberTryTab）；失败只记 info 日志
 │   ├── chrome/engine-switch.js   弹窗与快捷键共用 ownedPair、switchTargetEngine（搜索对切换右侧，查询对切换 lookup）

@@ -12,8 +12,8 @@ import { safeArgs } from "../lib/safe-error.js";
 
 const log = (...args) => console.error("[split-search]", ...safeArgs(args));
 
-// 两个标签真的在同一个分屏里才返回该 splitViewId，否则返回 -1。
-// 两个标签都重新读一次，读到的值一致且不是 -1 才算数；任一读取抛错也算不一致。
+// 重读两个标签，只有两边的 splitViewId 相同且不为 -1 才能确认分屏。
+// 读取失败或结果不一致时返回 -1，此时两个标签可能已经在同一分屏中。
 async function readSplitViewId(aId, bId) {
   try {
     const [a, b] = await Promise.all([chrome.tabs.get(aId), chrome.tabs.get(bId)]);
@@ -38,7 +38,7 @@ export async function confirmedSplitViewId(aId, bId) {
 
 // 在 withTab 右侧相邻位置新建标签，split 为 true 时尽量与 withTab 组成分屏；active 决定新标签是否切到前台。
 // 分屏 API 抛错时 Chrome 会自己关掉失败的新标签，这里退化为普通相邻标签。
-// 返回 { tab, splitViewId }：splitViewId 为 -1 表示没有建成分屏，调用方不写 split 记录。
+// 返回 { tab, splitViewId }。未请求分屏、已退回普通标签或两次复核仍无法确认分屏时，splitViewId 都是 -1。
 export async function createPaired(url, withTab, { split = true, active = false } = {}) {
   const base = { url, index: withTab.index + 1, windowId: withTab.windowId, active };
   if (!split) return { tab: await chrome.tabs.create(base), splitViewId: -1 };
@@ -53,7 +53,9 @@ export async function createPaired(url, withTab, { split = true, active = false 
 }
 
 // 在 left 右侧打开标签。go.html 和工具栏默认创建搜索对，右键查询传 page/lookup 和 input。
-// mode 表示实际打开方式。只有会话记录写入成功时，pair 才带两侧的标签 id。
+// split 表示已确认分屏，adjacent 表示窄窗口下按计划打开相邻标签。
+// 退回普通标签或两次复核仍无法确认分屏时都返回 plain，跳过配对记录。
+// 只有会话记录写入成功时，pair 才带两侧的标签 id。
 // 关键词规则的 auto 标记只写在右侧，active 控制是否激活新标签。
 export async function openRightPair(left, rightUrl, narrow,
   { leftId, rightId, query, roleA = "search", roleB = "search", input, active = false, auto }) {

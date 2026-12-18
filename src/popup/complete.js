@@ -12,7 +12,7 @@ const log = (...args) => console.error("[split-search]", ...safeArgs(args));
 const NOTE = { adjacent: "popup_complete_narrow", plain: "popup_complete_plain" };
 
 let pending = false; // 已经发出、还没回复：按钮保持禁用（重绘时也是），避免连点建出两对
-let spent = false;   // 已经补成过一次（含退化成普通标签的 plain，不写记录，重绘后补成区还在）：本次弹窗里按钮一直禁用
+let spent = false;   // 本次弹窗已成功打开过结果，重绘后也禁用按钮。plain 不写配对记录，补成区可能仍在。
 
 function setDisabled(disabled) {
   for (const b of $("complete-choices").querySelectorAll("button")) b.disabled = disabled;
