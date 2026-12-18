@@ -69,11 +69,15 @@ export function renderReport(input) {
   const notes = redactDeep(input.notes ?? []);
   const display = input.display ? redactDeep(input.display) : null;
   const summary = summarize(results);
+  const uncovered = args?.benchmark ? [
+    "仅测本地模拟引擎。未采集控制台，不代表真实网站结果已可用。",
+    ...(!args.benchmark.cold ? ["本次未测后台自然回收后的冷启动。"] : []),
+  ] : UNCOVERED;
   // 本次运行里跳过或预期降级的子项（summarize 给出，runner 带进结果；步骤整体仍可能判通过）
   const uncoveredItems = results.flatMap(r => (Array.isArray(r.uncovered) ? r.uncovered : []).map(i => ({ id: r.id, ...i })));
   const json = {
     startedAt: iso(startedAt), finishedAt: iso(finishedAt), chromeVersion: chromeVersion ?? null, args,
-    display, summary, results, consoleErrors, storage: storage ?? null, notes, uncovered: UNCOVERED,
+    display, summary, results, consoleErrors, storage: storage ?? null, notes, uncovered,
     uncoveredItems,
   };
 
@@ -104,7 +108,8 @@ export function renderReport(input) {
   }
 
   md.push("## 控制台中的 [split-search] 错误", "");
-  if (!consoleErrors.length) md.push("无", "");
+  if (args?.benchmark) md.push("计时期间未采集。", "");
+  else if (!consoleErrors.length) md.push("无", "");
   else {
     md.push(`**共 ${consoleErrors.length} 条**`, "");
     for (const e of consoleErrors) md.push(`- 🔴 \`${String(e.text).replace(/`/g, "'")}\`${e.url ? `（${e.url}）` : ""}`);
@@ -123,7 +128,7 @@ export function renderReport(input) {
     md.push("");
   }
   md.push("## 未覆盖", "");
-  for (const u of UNCOVERED) md.push(`- ${u}`);
+  for (const u of uncovered) md.push(`- ${u}`);
   if (uncoveredItems.length) {
     md.push("", "本次运行中跳过或预期降级的子项：", "");
     for (const g of uncoveredItems) md.push(`- ${g.id} ${g.name}：${ITEM[g.status] ?? g.status}——${String(g.detail ?? "").split("\n")[0]}`);

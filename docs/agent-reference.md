@@ -250,6 +250,7 @@ split-search/
 
 ## 命令
 
+- `npm run bench` 单独运行[本地搜索性能基准](search-benchmark.md)，沿用下文的隔离和恢复流程。计时期间不采集控制台，功能验收仍用 `npm run e2e`。
 - `npm test`：等价于 `node --test`，自动发现 `**/*.test.js`。Node 24 上不能写成 `node --test test/`（会报 MODULE_NOT_FOUND）。
 - `npm run e2e`：引导式端到端验收（测试浏览器在一个独立的 Xephyr 窗口里，只在提示时需要人操作），见下节。`npm run e2e -- --auto-only` 只跑自动步骤（默认在不可见的 Xvfb 里、无人值守，xauto 照跑）；`--only B5,T7` 只跑指定步骤；`--timeout <毫秒>` 单步等待时长（默认 120000）；`--headed` 让 auto-only 改用可见的 Xephyr 窗口（退回 host 时则是不再无头）；`--no-xinput` 不用真实鼠标键盘，xauto 步骤改用人工协助版本；`--display <xephyr|xvfb|host>` 指定测试浏览器所在的显示（见下节“显示”）。
 - `bash scripts/sync-to-windows.sh`：同步 `src/` 到 D 盘镜像目录。

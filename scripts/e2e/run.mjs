@@ -15,6 +15,7 @@ import { useKagi } from "./settings-kagi.mjs";
 import { collectConsole } from "./console.mjs";
 import { STEPS, selectSteps } from "./steps/index.mjs";
 import { runSteps } from "./runner.mjs";
+import { benchmarkStep } from "./steps/benchmark.mjs";
 import { makeRestart } from "./restart.mjs";
 import { redact } from "./report.mjs";
 import { teardown, writePartialReportSync, exitCodeOf, stopDisplaySync } from "./teardown.mjs";
@@ -80,7 +81,8 @@ async function main() {
   let steps, xa = { ok: false, reason: "未检查" };
   try {
     xa = await xinput.available({ headless: args.headless, noXinput: args.noXinput });
-    steps = selectSteps(STEPS, { ...args, xinput: xa.ok });
+    if (args.benchmark && disp.mode !== "xvfb") throw new Error("基准需要 Xvfb，停止运行以免混入其他显示模式");
+    steps = args.benchmark ? [benchmarkStep(args.benchmark)] : selectSteps(STEPS, { ...args, xinput: xa.ok });
   } catch (e) { warn(e.message); await disp.stop(); return 2; }
   if (!steps.length) {
     warn("没有可执行的步骤：检查 --only 与 --auto-only 的组合（--auto-only 只保留自动步骤，以及 xinput 可用时的 xauto 步骤）。");
@@ -145,7 +147,8 @@ async function main() {
     watchExit(browser);
     s.chromeVersion = (await browser.client.send("Browser.getVersion")).product;
     log(`已启动 ${s.chromeVersion}${args.headless ? "（无头）" : ""}`);
-    try { rt.col = await collectConsole(browser); }
+    // 性能基准避免给页面附加 Network，也必须允许后台自然回收。
+    try { if (!args.benchmark) rt.col = await collectConsole(browser); }
     catch (e) { notes.push(`控制台收集未启用：${e.message}`); }
     // 网站搜索的遗留快照与扩展无关，启动后立刻恢复（早于安装引导等可能提前退出的环节）
     if (existsSync(se.SE_SNAPSHOT_FILE)) {

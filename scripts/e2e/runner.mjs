@@ -136,6 +136,7 @@ export async function runSteps(steps, ctx, { timeoutMs, settleMs = SETTLE_MS, re
     detail = redact(detail);
 
     const result = { ...base, status, detail, durationMs: Date.now() - started };
+    if (status === "pass" && outcome.value.benchmark) result.benchmark = redactDeep(outcome.value.benchmark);
     // 子项里的跳过/预期降级（summarize 给出），报告的“未覆盖”小节逐条列出
     if (uncovered) result.uncovered = redactDeep(uncovered);
     // assist 步骤被跳过（用户点“跳过”或条件不满足）也附上当时的状态，便于事后判断为什么做不下去

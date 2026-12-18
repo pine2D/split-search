@@ -58,6 +58,7 @@ Chrome MV3 扩展：用户在地址栏搜索，或把文字拖到标签栏时，
 
 ## 端到端验收
 
+- `npm run bench` 单独运行[本地搜索性能基准](docs/search-benchmark.md)，沿用以下隔离和恢复流程。计时期间不采集控制台，功能验收仍用 `npm run e2e`。
 - 普通验证跑 `npm test`，限制并发可用 `node --test --test-concurrency=1`。涉及分屏、DNR 或授权，先读手册「端到端验收（scripts/e2e）」全文，按其前置条件、自动和人工分步要求执行。使用 Xephyr 引导式验收或 Xvfb 的 `npm run e2e -- --auto-only`。跳过、降级、未具备前置条件或真实失败须分别记录，不得以重试抹掉失败。
 - 只用 `~/.cache/split-search-e2e/profile` 隔离目录，启用 `--disable-sync`，不登录 Chrome 账号。严禁读写用户 Chrome 配置及 Windows 配置。若测试目录在用先停下。核对实际加载的是本检出 `src/`，首次安装授权由人完成。未准备好时自动模式必须报错退出。临时切换扩展及修改存储、窗口、快捷键前做快照，退出前恢复，中断遗留由下次启动恢复。
 - 直接启动 `/opt/google/chrome/google-chrome`，禁用包装器、不加 `--enable-automation`，正式版忽略 `--load-extension`。用进程级 `FONTCONFIG_FILE` 排除 9P 字体，不动系统字体。确认窗口、焦点、遮挡和落点才允许输入，无法确认就停止。宿主模式要求用户移开鼠标和触摸板。按手册限制现场重建次数。权限弹框不由 CDP 自动点击，使用独立窗口等待或退出。

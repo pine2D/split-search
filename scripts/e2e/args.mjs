@@ -8,6 +8,9 @@ export const USAGE = `用法：npm run e2e -- [选项]
   --port <端口>      模拟服务端口，默认 ${DEFAULT_PORT}（改端口后需要重新授权）
   --timeout <毫秒>   单步超时，默认 120000
   --no-xinput        不用真实鼠标/键盘（xdotool）：xauto 步骤改用人工协助版本
+  --benchmark        只跑本地搜索性能基准（npm run bench），使用 Xvfb，不采集控制台
+  --samples <次数>   基准每种热启动场景的次数，默认 25
+  --cold <次数>      基准额外等待后台自然回收的次数，默认 0
   --display <方式>   测试浏览器所在的显示：xephyr（独立可见窗口）、xvfb（不可见）、host（当前桌面）；
                      默认引导式用 xephyr，--auto-only 用 xvfb（加 --headed 时用 xephyr）；不可用时退回 host
   --help             显示本说明`;
@@ -18,6 +21,7 @@ const fail = msg => { throw new Error(`${msg}\n\n${USAGE}`); };
 export function parseArgs(argv) {
   const out = { autoOnly: false, headless: false, only: null, port: DEFAULT_PORT, timeoutMs: 120000, noXinput: false, display: null };
   let headed = false;
+  let samples, cold;
   for (let i = 0; i < argv.length; i++) {
     const raw = argv[i];
     const eq = raw.indexOf("=");
@@ -29,6 +33,14 @@ export function parseArgs(argv) {
       return argv[++i];
     };
     switch (name) {
+      case "--benchmark": out.benchmark = true; break;
+      case "--samples": case "--cold": {
+        const v = value();
+        if (!/^\d+$/.test(v) || Number(v) > 1000) fail(`${name} 需要 0 到 1000 之间的整数`);
+        if (name === "--samples") samples = Number(v);
+        else cold = Number(v);
+        break;
+      }
       case "--auto-only": out.autoOnly = true; break;
       case "--headed": headed = true; break;
       case "--no-xinput": out.noXinput = true; break;
@@ -66,6 +78,13 @@ export function parseArgs(argv) {
       default: fail(`未知参数：${raw}`);
     }
   }
+  if (out.benchmark) {
+    if (headed || out.only || (out.display && out.display !== "xvfb")) fail("基准不能与 --headed、--only 或非 xvfb 显示合用");
+    if (!(samples ?? 25) && !cold) fail("基准至少需要一个样本");
+    out.benchmark = { samples: samples ?? 25, cold: cold ?? 0 };
+    out.autoOnly = out.noXinput = true;
+    out.display = "xvfb";
+  } else if (samples !== undefined || cold !== undefined) fail("--samples 和 --cold 仅限基准");
   out.headless = out.autoOnly && !headed;
   return out;
 }

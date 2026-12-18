@@ -200,7 +200,8 @@ export function writeReport(data, { outDir, log = noop }) {
   writeFileSync(`${base}.md`, md);
   writeFileSync(`${base}.json`, JSON.stringify(json, null, 2));
   const sum = json.summary;
-  log(`\n汇总：共 ${sum.total} 步，通过 ${sum.pass}，失败 ${sum.fail}，跳过 ${sum.skip}，预期降级 ${sum.degrade}；[split-search] 控制台错误 ${data.consoleErrors.length} 条`);
+  const consoleInfo = data.args?.benchmark ? "计时期间未采集控制台" : `[split-search] 控制台错误 ${data.consoleErrors.length} 条`;
+  log(`\n汇总：共 ${sum.total} 步，通过 ${sum.pass}，失败 ${sum.fail}，跳过 ${sum.skip}，预期降级 ${sum.degrade}；${consoleInfo}`);
   log(`报告：${base}.md`);
   return base;
 }
