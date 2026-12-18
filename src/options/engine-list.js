@@ -21,16 +21,15 @@ export function renderEngineList(ctx) {
 }
 
 function engineRow(e, index, total, ctx) {
-  const { cfg, granted, attention, actions } = ctx;
+  const { cfg, actions } = ctx;
   const [leftId, rightId] = cfg.defaultPair;
-  const left = canBeLeft(e);
-  const isGranted = granted.get(e.id) === true;
+  const leftEligible = canBeLeft(e);
   const inPair = e.id === leftId || e.id === rightId;
   // 预置引擎的网址是已知的默认值，不显示；用户改过（与预置模板不同）就显示出来
   const showUrl = !isPresetId(e.id) || PRESETS.find(p => p.id === e.id).url !== e.url;
 
   const tags = [
-    !left && ht("span", { class: "tag" }, "engine_tag_right_only"),
+    !leftEligible && ht("span", { class: "tag" }, "engine_tag_right_only"),
     e.id === leftId && ht("span", { class: "tag tag-accent" }, "engine_tag_default_left"),
     e.id === rightId && ht("span", { class: "tag tag-accent" }, "engine_tag_default_right"),
     cfg.cycleExclude.includes(e.id) && ht("span", { class: "tag" }, "engine_tag_no_cycle"),
@@ -44,17 +43,6 @@ function engineRow(e, index, total, ctx) {
       h("div", { class: "engine-side" }, moveButtons(e, index, total, actions)));
   }
 
-  // 状态图标在文字之外（--ok 与主色同属绿色系，不能只靠颜色区分）；文字在 data-i18n 的 span 里，切换语言时只重写它
-  // 只有默认组合的左侧必须授权：警示样式；其余没授权的引擎用中性样式（空心圆 + 灰字），不抢眼
-  const required = e.id === leftId;
-  const status = h("span", { class: "perm " + (isGranted ? "perm-ok" : required ? "perm-missing" : "perm-optional") },
-    icon(isGranted ? "check-circle" : required ? "alert-circle" : "circle", { size: 14 }),
-    ht("span", null, isGranted ? "engine_granted" : required ? "engine_not_granted_required" : "engine_not_granted_optional"));
-  const auth = isGranted ? null : authButton([e], ["engine_grant"], {
-    cls: "btn btn-small" + (attention.has(e.id) || e.id === leftId ? " btn-attention" : ""),
-    onDone: ctx.refresh,
-  });
-
   // 隐藏 / 删除在编辑对话框里（openEngineDialog）；轮换开关在快捷键卡（shortcut.js），行上只留“不参与轮换”标签；
   // 排序在“调整顺序”模式里。.row-actions 只有“编辑”，删除后焦点交给相邻行的“编辑”（actions.js 的 deleteWithFocus）。
   // 编辑按钮的 id 让重渲染后焦点能回到它（对话框保存、撤销隐藏后，options.js 的 render）
@@ -64,10 +52,24 @@ function engineRow(e, index, total, ctx) {
       showUrl && h("div", { class: "engine-url mono" }, e.url),
       e.leftDiscouraged && ht("div", { class: "hint hint-warn" }, "engine_left_discouraged_hint")),
     h("div", { class: "engine-side" },
-      h("div", { class: "perm-line" }, status, auth),
+      leftEligible && permissionLine(e, ctx),
       h("div", { class: "row-actions" },
         ht("button", { type: "button", id: `edit-${e.id}`, class: "btn btn-small", "aria-label": t("engine_edit_label", e.name),
           onclick: () => openEngineDialog("edit", e) }, "engine_edit"))));
+}
+
+// 只有能作左侧的模板需要授权入口。同一站点的其他模板可能共用已有授权。
+function permissionLine(e, { cfg, granted, attention, refresh }) {
+  const isGranted = granted.get(e.id) === true;
+  const required = e.id === cfg.defaultPair[0];
+  const status = h("span", { class: "perm " + (isGranted ? "perm-ok" : required ? "perm-missing" : "perm-optional") },
+    icon(isGranted ? "check-circle" : required ? "alert-circle" : "circle", { size: 14 }),
+    ht("span", null, isGranted ? "engine_granted" : required ? "engine_not_granted_required" : "engine_not_granted_optional"));
+  const auth = isGranted ? null : authButton([e], ["engine_grant"], {
+    cls: "btn btn-small" + (attention.has(e.id) || required ? " btn-attention" : ""),
+    onDone: refresh,
+  });
+  return h("div", { class: "perm-line" }, status, auth);
 }
 
 export function renderHiddenList(ctx) {

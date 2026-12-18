@@ -10,6 +10,7 @@ import { assist, activate, contains, AUTO_GRANT_MS, GRANT_TIMEOUT_MS } from "./g
 import { L } from "./labels.mjs";
 import { keepSetupDone, setDone } from "./b19.mjs";
 import { msg } from "../i18n.mjs";
+import { mockEngines } from "../config.mjs";
 
 export const GB_ORIGINS = ["https://www.google.com/*", "https://www.bing.com/*"];
 
@@ -44,12 +45,19 @@ export async function trustedClick(browser, sid, { x, y }) {
 const waitGranted = (ctx, ms) => ctx.browser.waitFor(async () => (await contains(ctx.browser, [GB_ORIGINS[0]])) === true, { timeoutMs: ms, intervalMs: 300 })
   .then(() => true, () => false);
 
+// 与 Google 共用站点。授权前后都保留“只能放右侧”和编辑入口，不显示授权状态或按钮。
+const maps = { id: "maps", name: "Maps", url: "https://www.google.com/maps/search/%s" };
+const rightOnlyRow = `const maps = row("maps");
+  return !!maps?.querySelector('[data-i18n="engine_tag_right_only"]') && !!maps.querySelector("#edit-maps")
+    && !maps.querySelector('.perm-line, .perm, [data-i18n="engine_grant"]');`;
+
 export const B4 = {
   id: "B4", title: "“开始使用”卡第 1 步授权：只申请左侧 Google（CDP 点击，自动判定）", kind: "auto", needs: [], timeoutFactor: 2,
   restores: true, timeoutExtraMs: GRANT_TIMEOUT_MS,
   async run(ctx) {
-    return keepSetupDone(ctx, () => guarded(ctx, ["defaultPair"], async () => {
-      await ctx.ext.eval(`chrome.storage.sync.set({ defaultPair: ["google", "bing"] }).then(() => true)`);
+    return keepSetupDone(ctx, () => guarded(ctx, ["defaultPair", "customEngines"], async () => {
+      const customEngines = [...mockEngines(ctx.port), maps];
+      await ctx.ext.eval(`chrome.storage.sync.set({ defaultPair: ["google", "bing"], customEngines: ${JSON.stringify(customEngines)} }).then(() => true)`);
       await setDone(ctx, null);
       await ctx.ext.eval(`chrome.permissions.remove({ origins: ${JSON.stringify(GB_ORIGINS)} })`);
       const page = await openOptions(ctx.browser, { newWindow: true });
@@ -65,14 +73,16 @@ export const B4 = {
         if (!(await page.ev(`document.querySelector("#tabbtn-add[aria-selected=true]") !== null`))) problems.push("全新状态（卡片显示）打开设置页时应默认选中“添加到 Chrome”tab（#tabbtn-add）");
         if (label !== msg("setup_grant_left", "Google")) problems.push(`授权按钮应只提到 Google，实际“${label}”`);
         // 引擎列表：只有默认左侧（Google）是警示样式，没授权的右侧（Bing）是中性样式
-        const rows = await page.until(`const r = id => { const p = document.querySelector('.engine-row[data-id="' + id + '"] .perm');
-          return p && { cls: p.className, text: p.textContent.trim() }; };
+        const rows = await page.until(`const r = id => { const el = row(id), p = el?.querySelector(".perm");
+          return p && { cls: p.className, text: p.textContent.trim(), grant: !!el.querySelector('[data-i18n="engine_grant"]') }; };
           const g = r("google"), b = r("bing"); return g && b ? { g, b } : false`, 5000).catch(() => null);
         if (!rows) problems.push("引擎列表里找不到 Google、Bing 的授权状态行");
         else {
           if (!rows.g.cls.includes("perm-missing") || rows.g.text !== msg("engine_not_granted_required")) problems.push(`默认左侧应是 perm-missing“${msg("engine_not_granted_required")}”，实际 ${rows.g.cls}“${rows.g.text}”`);
           if (!rows.b.cls.includes("perm-optional") || rows.b.text !== msg("engine_not_granted_optional")) problems.push(`没授权的右侧应是 perm-optional“${msg("engine_not_granted_optional")}”，实际 ${rows.b.cls}“${rows.b.text}”`);
+          if (!rows.b.grant) problems.push("Bing 可作左侧，即使当前在右侧也应保留授权按钮");
         }
+        if (!(await page.run(rightOnlyRow))) problems.push("授权前 Maps 应保留仅右侧标签和编辑按钮，隐藏授权区");
         if (!(await page.ev(RECORD))) return { status: "fail", detail: "装不上 chrome.permissions.request 的记录器" };
         await activate(ctx, page.targetId); // 万一弹框，它挂在设置页所在的标签上
         const at = await page.ev(BUTTON_CENTER);
@@ -97,9 +107,10 @@ export const B4 = {
         const done = await page.until(`return document.querySelector('#setup [data-step="try"]')?.dataset.state === "ready"
           && !document.getElementById("setup-grant") && document.activeElement?.id === "setup-try"`, 5000).then(() => true, () => false);
         if (!done) problems.push("授权后焦点没有落到可用的示例按钮");
+        if (!(await page.run(rightOnlyRow))) problems.push("授权 Google 后，同站点的 Maps 仍应保留仅右侧标签和编辑按钮，隐藏授权区");
         if (await contains(ctx.browser, [GB_ORIGINS[1]])) problems.push("右侧 Bing 不应获得授权");
         return problems.length ? { status: "fail", detail: problems.join("；") }
-          : { status: "pass", detail: `第 1 步“${label}”只申请了 www.google.com（${how}），焦点落到示例按钮，Bing 仍未授权` };
+          : { status: "pass", detail: `第 1 步“${label}”只申请了 www.google.com（${how}），焦点落到示例按钮，Bing 仍未授权，Maps 授权前后均无授权区` };
       } finally {
         // 没完成时的授权恢复由 run.mjs 的步骤后检查（restores: true，recover.mjs）负责，不受本步超时限制
         if (!closed) await page.close();
