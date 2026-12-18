@@ -70,7 +70,9 @@ async function reuse(ctx, url, wantTab, p, seen, { from = "pair", via = null } =
     if (via) await showTab(page, via);
     await page.ev(`globalThis.__e2eB21o = 1`);
     go = await clickOpenOptions(ctx, url);
-    const n = await page.until(`const n = ${NOW}; return n.tab === ${J(wantTab)} && n;`, 5000).catch(() => page.ev(NOW));
+    // 原页可能已经选中了目标栏目，此时还要等 Chrome 把它切到前台。
+    const n = await page.until(`const n = ${NOW};
+      return n.tab === ${J(wantTab)} && (await chrome.tabs.getCurrent()).active && n;`, 5000).catch(() => page.ev(NOW));
     const mark = await page.ev(`globalThis.__e2eB21o === 1`);
     const count = (await optionsTargets(ctx)).length;
     const active = await page.ev(`chrome.tabs.getCurrent().then(t => t.active)`).catch(() => null);
