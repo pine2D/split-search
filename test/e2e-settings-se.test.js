@@ -4,11 +4,42 @@ import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  PREFIX, isOurs, snapshot, ensure, makeDefault, remove, restore, dropSnapshot, bindSettings,
+  PREFIX, isOurs, snapshot, ensure, makeDefault, remove, restore, dropSnapshot, bindSettings, openSettingsPage,
 } from "../scripts/e2e/settings-se.mjs";
+import { openKagiPage } from "../scripts/e2e/settings-kagi.mjs";
 
 const KAGI_URL = "https://kagi.com/search?token=SECRET123abc&q=%s";
 const MOCK = { keyword: "sse2e", name: "sse2e 模拟 A|B", url: "http://engine-a.localhost:8765/search?q=%s&_ss=ea,eb" };
+
+// 跑实际发给设置页的表达式，不能只模拟 rowAction。数字和看起来相同的字符串必须命中不同的行。
+test("网站搜索：编辑、设默认和删除保留 Chrome 的数字或字符串 ID", async () => {
+  const calls = [], editing = new Error("已点击编辑");
+  const rows = [7, "7", 'id:3"\\x'].map(id => {
+    const button = selector => ({ click() {
+      calls.push([id, selector]);
+      if (selector === "editIconButton") throw editing;
+    } });
+    return { engine: { id }, shadowRoot: { getElementById: button, querySelector: button } };
+  });
+  const document = { querySelectorAll: s => s === "#addSearchEngine" ? [{}] : s === "settings-search-engine-entry" ? rows : [] };
+  const browser = {
+    client: { send: async () => ({ targetId: "settings" }) }, attach: async () => "session", targets: async () => [],
+    evaluate: async (_, expr) => new Function("document", `return ${expr}`)(document),
+  };
+  const page = await openSettingsPage(browser);
+  const kagi = await openKagiPage(browser);
+  try {
+    await assert.rejects(page.edit("7", MOCK), editing);
+    await assert.rejects(kagi.editSs(rows[2].engine.id), editing);
+    await page.rowAction(7, "makeDefault");
+    await page.rowAction(rows[2].engine.id, "delete");
+    assert.deepEqual(calls, [
+      ["7", "editIconButton"], [rows[2].engine.id, "editIconButton"],
+      [7, "cr-icon-button.icon-more-vert"], [7, "button#makeDefault"],
+      [rows[2].engine.id, "cr-icon-button.icon-more-vert"], [rows[2].engine.id, "button#delete"],
+    ]);
+  } finally { await page.close(); await kagi.close(); }
+});
 
 // 假 settings 页：在内存里模拟条目列表（list 按真实页面的读回形状返回，含 Kagi 的私有网址）
 function fakeSettings(initial, { failMakeDefault = false, ignoreAdd = false, ignoreMakeDefault = false } = {}) {

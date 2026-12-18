@@ -82,18 +82,21 @@ export async function openSettingsPage(browser) {
       }
       await poll(() => ev(`(() => { ${DEEP} return !dialog(); })()`), { timeoutMs: 5000, msg: "编辑对话框没有关闭" });
     };
+    // Chrome 159 的条目 id 可以是字符串；传进页面时保留原类型，row 用严格相等定位。
+    const openEdit = id => ev(`(() => { ${DEEP} row(${JSON.stringify(id)}).shadowRoot.getElementById("editIconButton").click(); return true; })()`);
     return {
       ev, // 页面里执行任意脚本（settings-kagi.mjs 用它在页面内改 Kagi 条目的网址，网址不传回 Node）
+      openEdit,
       list: () => ev(LIST_EXPR),
       add: async e => { await ev(`(() => { ${DEEP} deep("#addSearchEngine").click(); return true; })()`); await fill(e); },
-      edit: async (id, e) => { await ev(`(() => { ${DEEP} row(${id}).shadowRoot.getElementById("editIconButton").click(); return true; })()`); await fill(e); },
+      edit: async (id, e) => { await openEdit(id); await fill(e); },
       // 先点行尾“更多操作”（按 class，不依赖界面语言的 aria-label），再点菜单里按 id 找到的按钮
       rowAction: async (id, action) => {
         if (!ACTIONS.has(action)) throw new Error(`未知操作：${action}`);
-        await ev(`(() => { ${DEEP} const b = row(${id}).shadowRoot.querySelector("cr-icon-button.icon-more-vert");
+        await ev(`(() => { ${DEEP} const b = row(${JSON.stringify(id)}).shadowRoot.querySelector("cr-icon-button.icon-more-vert");
           if (!b) throw new Error("找不到“更多操作”按钮"); b.click(); return true; })()`);
         await sleep(300);
-        await ev(`(() => { ${DEEP} const b = row(${id}).shadowRoot.querySelector("button#${action}");
+        await ev(`(() => { ${DEEP} const b = row(${JSON.stringify(id)}).shadowRoot.querySelector("button#${action}");
           if (!b || b.hidden) throw new Error("菜单里没有 ${action}"); b.click(); return true; })()`);
       },
       close,

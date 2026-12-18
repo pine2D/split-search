@@ -46,7 +46,7 @@ const LIST = `(async () => {
 // 在页面里点“修改”，把网址输入框的值改成 withSs(原值)，再点保存。只返回 "set"
 async function editSs(page, id) {
   const ev = page.ev;
-  await ev(`(() => { ${DEEP} row(${id}).shadowRoot.getElementById("editIconButton").click(); return true; })()`);
+  await page.openEdit(id);
   await poll(() => ev(`(() => { ${DEEP} return !!dialog(); })()`), { timeoutMs: 5000, msg: "编辑对话框没有出现" });
   await ev(`(() => { ${DEEP} const withSs = ${withSs.toString()}; const ci = dialog().shadowRoot.getElementById("queryUrl");
     const inp = ci.inputElement || ci.shadowRoot.querySelector("input"); inp.focus(); inp.value = withSs(inp.value, ${JSON.stringify(KAGI_SS)});
