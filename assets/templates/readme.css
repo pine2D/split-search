@@ -1,0 +1,45 @@
+/* 两张图共用原生分屏的中线，标注留在浏览器外。 */
+header {
+  margin: 0 42px;
+  height: 70px;
+  display: grid;
+  grid-template-columns: 206px 1fr 208px 1fr 206px;
+  align-items: center;
+  justify-items: center;
+  font-size: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+header strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--pine-ink);
+  font-size: 22px;
+  font-weight: 600;
+}
+header i {
+  position: relative;
+  width: calc(100% - 22px);
+  height: 1px;
+  background: var(--pine);
+}
+.to-left::before, .to-right::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--pine);
+  border-width: 1px 1px 0 0;
+}
+.to-left::before { left: 0; transform: rotate(-135deg); }
+.to-right::after { right: 0; transform: rotate(45deg); }
+.crop.selection { position: relative; width: 165px; border-radius: 0; box-shadow: none; }
+.crop.bleed {
+  top: 70px;
+  left: 20px;
+  width: 840px;
+  border-radius: 11px 11px 0 0;
+  box-shadow: 0 0 0 1px rgba(29, 35, 32, .14), 0 6px 20px rgba(29, 35, 32, .13);
+}

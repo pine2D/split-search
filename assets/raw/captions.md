@@ -126,3 +126,9 @@ v0.5（2026-10-27，按关键词换右侧，设计见 `docs/superpowers/specs/20
 v0.6（2026-10-27，设置页分 tab 与宽度统一，设计见 `docs/superpowers/specs/2026-10-27-options-tabs-design.md`）：设置页分成 Add to Chrome、Search pairs、Search engines、Right-click lookup 四个 tab，内容列从 780px 改成 680px，规则区成了“Search pairs”里默认展开的卡片。三张都重拍：私有 Xvfb :131（2400×1500）、Chrome 156.0.8078.47（`/opt/google/chrome/google-chrome`，包装脚本缩放 1.5）、`--lang=en-US`、`LANGUAGE=en_US:en`、`--disable-features=Translate` 加 Preferences 的 `translate.enabled: false`、一次性临时配置（拍完删除）、字体配置同 e2e 的 `launch()`，扩展经 CDP `Extensions.loadUnpacked` 装 c8cda28 的 `src/`；`uiLocale: "en"`，默认组合 DuckDuckGo ｜ Bing，顺序 DuckDuckGo、Bing、Google、Kagi、Perplexity，五个预置引擎在授权框里点“允许”。状态与前几次不同：`storage.local` 写了 `setupDone: true`，所以默认打开的 tab 不是“开始使用”，三张都按 hash 打开指定 tab（`#tab-pair`、`#tab-engines`、`#tab-add`）。`options-top.png` 改拍“Search pairs”tab 的首屏，画面里是默认组合卡和规则卡的开头（整卡都在一屏里）；`options-engines.png` 的引擎卡上缘在原图 y 309（页面太矮，滚到底也只比视口高约 69 CSS 像素，到不了上一版的“卡片上缘在视口顶下约 8 CSS 像素”），行分隔线变成 y 468、547、626、705、784，行左缘从 659 移到 710；`options-fullpage.png` 只有“Add to Chrome”一个 tab，变成 2376×1391。裁切随之改：商店截图 4 从 `648,334,1120,316` 改成 `699,469,1018,315`（左缘仍比行左缘少 11px，右边按卡片右缘外多留 19px 收窄），顶部宣传图的 02 卡片从 `640,334,678,158` 改成 `692,469,678,157`（见 `assets/templates-v2/README.md`）。`node scripts/store/render-assets.mjs --locale en` 重新渲染后只有商店截图 4 和顶部宣传图变了，渲染器没有报溢出或超行，引擎行完整。
 
 每张都逐一看过：没有中文、没有账号头像（右上角是未登录的默认图标）、没有 Kagi 或其他网站的令牌、IP 和浏览历史。网页内容是网站当时实际返回的结果，没有改过。
+
+### README 边读边查实拍（2026-12-26，v0.9.1）
+
+`en/reading.png` 是整窗原图（Chrome 159.0.8154.112，英文，Xvfb 2400×1500，缩放 1.5）。在隔离测试配置中加载本仓库的 `src/`，查词引擎选 Bing。打开英文维基百科 [Rust (programming language)](https://en.wikipedia.org/wiki/Rust_(programming_language))，在正文 “Software developer Graydon Hoare created Rust…” 中选中人名，右键选择扩展的拆分视图搜索。将鼠标移到标签栏空白处，等 Bing 的结果显示完整再截图。
+
+截图前核对原文页面、选区及左右标签的分屏记录，拍摄后恢复测试配置。四语共用原图，`readme-reading.html` 从同一张图裁出选中的名字作标注。

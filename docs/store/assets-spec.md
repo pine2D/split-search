@@ -29,8 +29,8 @@
 | 尺寸 | 固定像素，不符合就无法上传 | 自由；按显示宽度 880px 的 2 倍导出（约 1760px 宽），保证高分屏清晰 |
 | 文字量 | 尽量少；宣传图基本不放字，截图只配一行短标题 | 可以多：带标注的截图、流程图、步骤编号都合适 |
 | 动画 | 不支持，只能是静态图（动态内容放 YouTube 视频） | 可以用 GIF（或 WebP 动图）演示拖拽和地址栏操作；控制在几 MB 内，循环短 |
-| 明暗主题 | 商店页是浅色为主，按一套设计即可 | GitHub 有浅色和深色主题：用 `<picture>` 加 `prefers-color-scheme` 提供两套，或使用在两种背景上都清楚的透明底图 |
-| 本地化 | 截图可按语言分别上传，宣传图不行；目前只维护英文截图（第 4 节） | 跟着 README 的语言走（当前为简体中文） |
+| 明暗主题 | 商店页是浅色为主，按一套设计即可 | 实拍与标注放在不透明暖白底上，兼顾 GitHub 的浅色与深色主题 |
+| 本地化 | 截图可按语言分别上传，宣传图不行；目前只维护英文截图（第 4 节） | 英文、简体中文、繁体中文、西语共用英文实拍，标注和替代文字随正文翻译 |
 | 可访问性 | 控制台不提供替代文字字段，信息要在详细说明里写全 | 每张图都写 `alt`，说清图里在演示什么 |
 | 目的 | 营销：一眼看出“两个引擎、拆分视图” | 说明：讲清机制、设置步骤和降级行为 |
 
@@ -46,7 +46,7 @@
 node scripts/store/render-assets.mjs --icon assets/icon-proposals/<方案目录>/icon.svg
 ```
 
-用到图标的是小宣传图、顶部宣传图（放在纸白圆角底板上）和 README 首图（直接放在纸底上）。d1 模板没有 `.tile` 白底板，`--no-tile` 对它不起作用。
+小宣传图、顶部宣传图把图标放在纸白圆角底板上。四语 README 在标题中直接引用 `src/icons/icon-128.png`。d1 模板没有 `.tile` 白底板，`--no-tile` 对它不起作用。
 
 ### 商店（`assets/store/<locale>/`，现有 `zh_CN/`、`en/`、`zh_TW/`、`es/`）
 
@@ -66,8 +66,11 @@ node scripts/store/render-assets.mjs --icon assets/icon-proposals/<方案目录>
 
 | 文件 | 尺寸 | 模板 | 内容 |
 |---|---|---|---|
-| `hero.png` | 1760×880（显示 880 宽） | `readme-hero` | 一句话价值主张加 DuckDuckGo ｜ Bing 拆分视图截图。整张不透明的紫色底，GitHub 浅色和深色主题下都是一张完整卡片，所以不需要 `<picture>` 两套 |
-| `how-it-works.png` | 1760×760（显示 880 宽） | `readme-how-it-works` | 地址栏或拖拽 → 触发网址（真实搜索网址 + `_ss`）→ Chrome 拆分视图，下方是“扩展未生效时”的降级支线。浅色不透明底 |
+| `hero.png` | 1760×688 | `readme-hero` | 搜索 rust ownership，DuckDuckGo 和 Bing 并排显示结果 |
+| `reading.png` | 1760×688 | `readme-reading` | 在维基百科选中 Graydon Hoare，右侧打开 Bing 搜索结果 |
+| `how-it-works.png` | 1760×760（显示 880 宽） | `readme-how-it-works` | 留档，正文未引用。地址栏或拖拽 → 触发网址（真实搜索网址 + `_ss`）→ Chrome 拆分视图，下方是“扩展未生效时”的降级支线。浅色不透明底 |
+
+2026-12-26 更新。只生成四语 README 正文配图用 `node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-reading`。两张模板直接引用 `assets/raw/en/` 中的实拍，拍摄记录见 `assets/raw/captions.md`。
 
 演示 GIF 暂缺：`assets/raw/` 里拖拽流程只有“拖拽中”和“松手后”两张静态图，没有连续帧，拼成 GIF 只是幻灯片，所以没有做。以后要做，先用屏幕录制拍下真实的拖拽过程，再用 ffmpeg（palettegen）转成 3 MB 以内的 GIF，放在 `assets/readme/demo.gif`。
 
@@ -91,7 +94,7 @@ node scripts/store/render-assets.mjs --icon assets/icon-proposals/<方案目录>
   | `zh_TW` | `i18n/zh_TW.json` | `assets/store/zh_TW/` | `assets/readme/zh_TW/` | 台湾用语、繁体，术语照 Chrome zh-TW |
   | `es` | `i18n/es.json` + `i18n/es.css` | `assets/store/es/` | `assets/readme/es/` | 中性国际西语（tú）；`es.css` 把 marquee 标题降到 46px、小宣传图标签降到 20px |
 
-  四种语言并排对照：`assets/proposals/locales-compare.png`（源文件 `locales-compare.html`，无头 Chrome 宽 1800 整页截图；图片改了要重截）。共用模板与 `base.css` 没有为译文改动，zh_CN 重渲后与提交的图逐字节一致。
+  四语对照表 `assets/proposals/locales-compare.png` 展示每种语言的 7 张商店图和 2 张 README 正文配图。图片更新后，用无头 Chrome 打开同目录的 `locales-compare.html`，按宽 1800 和页面标记的 `data-h` 高度重截。
 - **宣传截图暂时只做英文（2026-10-24 用户决定）**：取代原来“4 种语言都要重拍真实截图”的计划。
   - `assets/raw/en/` 是英文的真实截图（拍法见 `assets/raw/captions.md`“英文截图”）：英文 Chrome 界面（`--lang=en-US`）、扩展界面语言 `en`、c6 正式图标、英文结果页，右侧全部是预置的 Bing。`render-assets.mjs` 渲染某种语言时，`assets/raw/<语言>/` 里有同名截图就用它，没有就用 `assets/raw/` 根下共用的；画面位置不同的地方，模板用 `data-crop-en`、`data-box-en`、`data-d-en`、`data-text-en` 写英文截图的坐标和网址（`crop.js`）。目前只有 `en` 有自己的截图。
   - 上传：截图、小宣传图、顶部宣传图都用 `assets/store/en/`。CWS 对所有语言显示同一组截图，除非为某种语言另行上传本地化截图；这次不上传其他语言的截图。

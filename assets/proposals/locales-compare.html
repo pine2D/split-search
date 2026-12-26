@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>多语言出图对比</title>
-<!-- 四种语言的 d1「纸白 · 精排」出图并排对照。样式保持中性灰；所有图片按原比例缩放，未裁切。
+<!-- 四种语言的商店和 README 配图并排对照。样式保持中性灰；所有图片按原比例缩放，未裁切。
      渲染成 locales-compare.png：无头 Chrome，宽 1800，整页高度取 <html data-h>（见 assets-spec.md 第 4 节）。 -->
 <style>
   :root {
@@ -50,20 +50,21 @@
   .t50 img { width: 222px; height: 142px; }
   .marquee img { width: 1238px; height: 496px; }   /* 1236 × 494，1400 × 560 的 88.3% */
   .shot img { width: 552px; height: 346px; }       /* 550 × 344，1280 × 800 的 43% */
-  .hero img { width: 552px; height: 277px; }       /* 550 × 275，1760 × 880 的 31% */
+  .readme { width: 552px; display: grid; gap: 12px; justify-items: center; }
+  .readme img { width: 402px; height: auto; }
 </style>
 </head>
 <body>
 
 <header class="sheet">
   <div>
-    <h1>多语言出图对比 · d1 纸白精排</h1>
-    <p>同一套模板，四种语言各渲染 9 张：小宣传图、顶部宣传图、截图 1–5、README 首图（原理图未列）。</p>
+    <h1>多语言出图对比</h1>
+    <p>每种语言展示 7 张商店图和 2 张 README 正文配图。</p>
   </div>
   <div class="legend">
     小宣传图按 100% 与 50% 显示，其余按原比例缩小，未裁切<br>
-    截图里的浏览器与网页仍是中文原始截图，v0.3 前按语言重拍<br>
-    译文是草稿；小宣传图与顶部宣传图商店只能传一张
+    README 的搜索对比与边读边查共用英文实拍<br>
+    商店只上传英文版，其他语言的商店图留作参考
   </div>
 </header>
 
@@ -87,7 +88,10 @@
   <div class="row shots">
     <figure class="shot"><img src="../store/zh_CN/screenshot-4.png" alt=""><figcaption><b>截图 4</b>引擎设置</figcaption></figure>
     <figure class="shot"><img src="../store/zh_CN/screenshot-5.png" alt=""><figcaption><b>截图 5</b>降级</figcaption></figure>
-    <figure class="hero"><img src="../readme/hero.png" alt=""><figcaption><b>README 首图</b>readme/hero.png</figcaption></figure>
+    <div class="readme">
+      <figure><img src="../readme/hero.png" alt=""><figcaption><b>搜索对比</b>readme/hero.png</figcaption></figure>
+      <figure><img src="../readme/reading.png" alt=""><figcaption><b>边读边查</b>readme/reading.png</figcaption></figure>
+    </div>
   </div>
 </section>
 
@@ -110,8 +114,11 @@
   </div>
   <div class="row shots">
     <figure class="shot"><img src="../store/en/screenshot-4.png" alt=""><figcaption><b>截图 4</b>引擎设置</figcaption></figure>
-    <figure class="shot"><img src="../store/en/screenshot-5.png" alt=""><figcaption><b>截图 5</b>降级</figcaption></figure>
-    <figure class="hero"><img src="../readme/en/hero.png" alt=""><figcaption><b>README 首图</b>readme/en/hero.png</figcaption></figure>
+    <figure class="shot"><img src="../store/en/screenshot-5.png" alt=""><figcaption><b>截图 5</b>隐私</figcaption></figure>
+    <div class="readme">
+      <figure><img src="../readme/en/hero.png" alt=""><figcaption><b>搜索对比</b>readme/en/hero.png</figcaption></figure>
+      <figure><img src="../readme/en/reading.png" alt=""><figcaption><b>边读边查</b>readme/en/reading.png</figcaption></figure>
+    </div>
   </div>
 </section>
 
@@ -135,7 +142,10 @@
   <div class="row shots">
     <figure class="shot"><img src="../store/zh_TW/screenshot-4.png" alt=""><figcaption><b>截图 4</b>引擎设置</figcaption></figure>
     <figure class="shot"><img src="../store/zh_TW/screenshot-5.png" alt=""><figcaption><b>截图 5</b>降级</figcaption></figure>
-    <figure class="hero"><img src="../readme/zh_TW/hero.png" alt=""><figcaption><b>README 首图</b>readme/zh_TW/hero.png</figcaption></figure>
+    <div class="readme">
+      <figure><img src="../readme/zh_TW/hero.png" alt=""><figcaption><b>搜索对比</b>readme/zh_TW/hero.png</figcaption></figure>
+      <figure><img src="../readme/zh_TW/reading.png" alt=""><figcaption><b>边读边查</b>readme/zh_TW/reading.png</figcaption></figure>
+    </div>
   </div>
 </section>
 
@@ -159,7 +169,10 @@
   <div class="row shots">
     <figure class="shot"><img src="../store/es/screenshot-4.png" alt=""><figcaption><b>截图 4</b>引擎设置</figcaption></figure>
     <figure class="shot"><img src="../store/es/screenshot-5.png" alt=""><figcaption><b>截图 5</b>降级</figcaption></figure>
-    <figure class="hero"><img src="../readme/es/hero.png" alt=""><figcaption><b>README 首图</b>readme/es/hero.png</figcaption></figure>
+    <div class="readme">
+      <figure><img src="../readme/es/hero.png" alt=""><figcaption><b>搜索对比</b>readme/es/hero.png</figcaption></figure>
+      <figure><img src="../readme/es/reading.png" alt=""><figcaption><b>边读边查</b>readme/es/reading.png</figcaption></figure>
+    </div>
   </div>
 </section>
 

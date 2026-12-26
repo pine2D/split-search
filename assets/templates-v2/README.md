@@ -7,7 +7,7 @@
 ## 渲染
 
 ```bash
-node scripts/store/render-assets.mjs --locale en   # 商店 7 张来自本目录，README 2 张仍来自 ../templates/
+node scripts/store/render-assets.mjs --locale en   # 商店 7 张来自本目录，README 正文两张图和原理图仍来自 ../templates/
 ```
 
 `render-assets.mjs` 不传 `--templates` 时，在这里的 `i18n/` 有文案的语言，`asset-out` 相同的商店图改用本目录的模板（`scripts/store/template-sets.mjs`）；其他语言和 README 图不受影响。`test/store-v2.test.js` 检查文案键、截图和这条替换规则。共用 `../templates/fonts.js`（字体检查）和 `../templates/crop.js`（按原图像素坐标裁切）。
