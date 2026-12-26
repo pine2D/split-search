@@ -4,7 +4,7 @@
 
 Compare results from two search engines in Chrome’s split view, or look up text and images while you read.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome 155 or later
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
 
 ![DuckDuckGo and Bing results for “rust ownership” side by side in Chrome](assets/readme/en/hero.png)
 

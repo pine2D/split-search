@@ -4,13 +4,13 @@
 
 Compara los resultados de dos buscadores en la vista dividida de Chrome o busca texto e imágenes mientras lees.
 
-**[Instalar desde Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome 155 o posterior
+**[Instalar desde Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
 
 ![Resultados de «rust ownership» en DuckDuckGo a la izquierda y Bing a la derecha](assets/readme/es/hero.png)
 
 ## Pruébalo ahora
 
-**Compara resultados.** Busca [rust ownership en DuckDuckGo](https://duckduckgo.com/?q=rust+ownership). Pulsa **Split Search** en la barra de herramientas y elige **Bing**. Usa ese icono o un atajo de teclado personalizado para cambiar el buscador de la derecha sin volver a escribir.
+**Compara resultados.** Busca [rust ownership en DuckDuckGo](https://duckduckgo.com/?q=rust+ownership). Pulsa **Split Search** en la barra de herramientas y elige **Bing**. Para cambiar el buscador de la derecha sin volver a escribir, usa el mismo icono o un acceso directo de teclado.
 
 **Busca mientras lees.** Selecciona **Graydon Hoare** en el [artículo sobre Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)), haz clic derecho y elige «Buscar … con Bing en vista dividida». El artículo sigue a la izquierda. Para buscar por imagen, haz clic derecho en una imagen con URL propia.
 

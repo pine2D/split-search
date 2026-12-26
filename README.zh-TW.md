@@ -4,7 +4,7 @@
 
 用 Chrome 的分割畫面比對兩個搜尋引擎的結果，或是在閱讀網頁時查詞、以圖搜圖。
 
-**[從 Chrome 線上應用程式商店安裝](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome 155 以上版本
+**[從 Chrome 線上應用程式商店安裝](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
 
 ![搜尋 rust ownership，左側是 DuckDuckGo，右側是 Bing](assets/readme/zh_TW/hero.png)
 
