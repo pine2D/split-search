@@ -4,9 +4,16 @@
 
 Compare results from two search engines in Chrome’s split view, or look up text and images while you read.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
+**[Install extension](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak "Chrome Web Store")** (Chrome&nbsp;155+)
 
-![DuckDuckGo and Bing results for “rust ownership” side by side in Chrome](assets/readme/en/hero.png)
+<p>
+  <a href="assets/readme/en/hero.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/en/hero-mobile.png">
+      <img src="assets/readme/en/hero.png" alt="DuckDuckGo and Bing results for “rust ownership” side by side in Chrome">
+    </picture>
+  </a>
+</p>
 
 ## Try it now
 
@@ -14,7 +21,14 @@ Compare results from two search engines in Chrome’s split view, or look up tex
 
 **Search as you read.** Select **Graydon Hoare** in the [Rust article](https://en.wikipedia.org/wiki/Rust_(programming_language)). Right-click and choose “Search Bing for … in split view”. The article stays on the left. To search by image, right-click an image with its own URL.
 
-![Graydon Hoare selected in the Wikipedia article on the left, with Bing results on the right](assets/readme/en/reading.png)
+<p>
+  <a href="assets/readme/en/reading.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/en/reading-mobile.png">
+      <img src="assets/readme/en/reading.png" alt="Graydon Hoare selected in the Wikipedia article on the left, with Bing results on the right">
+    </picture>
+  </a>
+</p>
 
 ## Search from the address bar
 

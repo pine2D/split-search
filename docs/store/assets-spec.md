@@ -68,9 +68,11 @@ node scripts/store/render-assets.mjs --icon assets/icon-proposals/<方案目录>
 |---|---|---|---|
 | `hero.png` | 1760×688 | `readme-hero` | 搜索 rust ownership，DuckDuckGo 和 Bing 并排显示结果 |
 | `reading.png` | 1760×688 | `readme-reading` | 在维基百科选中 Graydon Hoare，右侧打开 Bing 搜索结果 |
+| `hero-mobile.png` | 1080×1158 | `readme-hero-mobile` | 分屏上部全景与两个引擎的结果特写 |
+| `reading-mobile.png` | 1080×738 | `readme-reading-mobile` | 原文选区与查询结果特写 |
 | `how-it-works.png` | 1760×760（显示 880 宽） | `readme-how-it-works` | 留档，正文未引用。地址栏或拖拽 → 触发网址（真实搜索网址 + `_ss`）→ Chrome 拆分视图，下方是“扩展未生效时”的降级支线。浅色不透明底 |
 
-2026-12-26 更新。只生成四语 README 正文配图用 `node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-reading`。两张模板直接引用 `assets/raw/en/` 中的实拍，拍摄记录见 `assets/raw/captions.md`。
+视口宽度不超过 640px 时显示窄屏版，点图可看桌面版。只生成四语 README 正文配图用 `node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-reading,readme-hero-mobile,readme-reading-mobile`。四张模板直接引用 `assets/raw/en/` 中的实拍，拍摄记录见 `assets/raw/captions.md`。
 
 演示 GIF 暂缺：`assets/raw/` 里拖拽流程只有“拖拽中”和“松手后”两张静态图，没有连续帧，拼成 GIF 只是幻灯片，所以没有做。以后要做，先用屏幕录制拍下真实的拖拽过程，再用 ffmpeg（palettegen）转成 3 MB 以内的 GIF，放在 `assets/readme/demo.gif`。
 
@@ -94,7 +96,7 @@ node scripts/store/render-assets.mjs --icon assets/icon-proposals/<方案目录>
   | `zh_TW` | `i18n/zh_TW.json` | `assets/store/zh_TW/` | `assets/readme/zh_TW/` | 台湾用语、繁体，术语照 Chrome zh-TW |
   | `es` | `i18n/es.json` + `i18n/es.css` | `assets/store/es/` | `assets/readme/es/` | 中性国际西语（tú）；`es.css` 把 marquee 标题降到 46px、小宣传图标签降到 20px |
 
-  四语对照表 `assets/proposals/locales-compare.png` 展示每种语言的 7 张商店图和 2 张 README 正文配图。图片更新后，用无头 Chrome 打开同目录的 `locales-compare.html`，按宽 1800 和页面标记的 `data-h` 高度重截。
+  四语对照表 `assets/proposals/locales-compare.png` 展示每种语言的 7 张商店图及 README 的桌面和窄屏配图。图片更新后，用无头 Chrome 打开同目录的 `locales-compare.html`，按宽 1800 和页面标记的 `data-h` 高度重截。
 - **宣传截图暂时只做英文（2026-10-24 用户决定）**：取代原来“4 种语言都要重拍真实截图”的计划。
   - `assets/raw/en/` 是英文的真实截图（拍法见 `assets/raw/captions.md`“英文截图”）：英文 Chrome 界面（`--lang=en-US`）、扩展界面语言 `en`、c6 正式图标、英文结果页，右侧全部是预置的 Bing。`render-assets.mjs` 渲染某种语言时，`assets/raw/<语言>/` 里有同名截图就用它，没有就用 `assets/raw/` 根下共用的；画面位置不同的地方，模板用 `data-crop-en`、`data-box-en`、`data-d-en`、`data-text-en` 写英文截图的坐标和网址（`crop.js`）。目前只有 `en` 有自己的截图。
   - 上传：截图、小宣传图、顶部宣传图都用 `assets/store/en/`。CWS 对所有语言显示同一组截图，除非为某种语言另行上传本地化截图；这次不上传其他语言的截图。

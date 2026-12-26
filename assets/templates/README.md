@@ -7,7 +7,7 @@
 ```bash
 node scripts/store/render-assets.mjs            # 全部模板，输出到 assets/store/、assets/readme/
 node scripts/store/render-assets.mjs --list     # 只列模板、尺寸和输出路径
-node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-reading  # 四语 README 正文配图
+node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-reading,readme-hero-mobile,readme-reading-mobile  # 四语 README 正文配图
 ```
 
 图标：纸白底板上的图标用 `.plate > .icon`，由 `base.css` 用绝对定位 + translate 居中。`.icon` 故意比底板大（图标母版四周有透明边），溢出的 grid / flex 子项用 `place-items:center` 不会居中，会偏向右下（d1 提案图里小宣传图偏了 4px，顶部宣传图偏了 1px），所以别改回 grid 居中。
@@ -47,7 +47,8 @@ node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-read
 | 顶部宣传图标题 | 54 / 68 | 600 |
 | 顶部宣传图产品名、说明 | 26、21 | 600、400 |
 | 小宣传图产品名、标签 | 46 / 44、22 | 700、600 |
-| README 搜索对比与边读边查（CSS 尺寸，2 倍输出） | 21、22 | 600 |
+| README 桌面版（CSS 尺寸，2 倍输出） | 21、22 | 600 |
+| README 窄屏版（CSS 尺寸，3 倍输出） | 20、17 | 600 |
 | README 原理图（CSS 尺寸，2 倍输出） | 16、14、13、11.5 | 600、400 |
 
 ## 版式
@@ -59,8 +60,10 @@ node scripts/store/render-assets.mjs --locale all --only readme-hero,readme-read
 - 截图 5：顶部一条“同一个触发网址”，下面上下两行对照，左栏 48–280 写说明，截图从 312 起。两张截图缩放相同（0.39）：上面是分屏两个窗格的上部，下面是普通 DuckDuckGo 结果页、向下出血；下图只有上图一半宽，正好是“一个引擎”和“两个引擎”的差别。
 - 小宣传图（440×280）：像图标一样分两格，左格松针绿放图标，右格纸白放产品名和“双引擎分屏搜索”。缩到 220×140 时图标、名字和标签都能认出。
 - 顶部宣传图（1400×560）：左栏 0–480 铺松针绿，品牌、两行标题、一行说明都反白；图标放在纸白圆角底板上（图标左格也是松针绿）。右侧整窗截图 528–1352，左右窗框完整、右边距 48，下沿正好落在画布底边。
-- README 正文两张图共用 `readme.css`，画布 880×344，输出 1760×688。顶部 70px 放标注，浏览器左右各留 20px，保留原生分屏中缝，底边落在原图 y=783 的行间。四语固定取 `raw/en/` 英文实拍，搜索词和引擎名沿用实景，选词与结果标注按语言翻译。
+- README 桌面版两张图共用 `readme.css`，画布 880×344，输出 1760×688。顶部 70px 放标注，浏览器左右各留 20px，保留原生分屏中缝，底边落在原图 y=783 的行间。四语固定取 `raw/en/` 英文实拍，搜索词和引擎名沿用实景，选词与结果标注按语言翻译。
 - `readme-hero` 用 `omnibox-result-split.png`，从同一搜索词分别指向 DuckDuckGo 和 Bing。`readme-reading` 用 `reading.png`，在标注中放大原文选区（269,420,165,37），箭头指向查询结果。
+- 窄屏版共用 `readme-mobile.css`，画布宽 360px，左右各留 12px。搜索对比保留上方的分屏全貌，下方分别截取 DuckDuckGo 的结果标题和 Bing 的摘要。边读边查截取原文选区及 Bing 的结果标题。两个小方格中，绿色一格指示原窗口中的位置。
+- 四语 README 用 `<picture>` 在视口宽度不超过 640px 时选择 `-mobile.png`，其余显示桌面版。点图可看桌面版。整段用 `<p>` 包住，以免 GitHub 把分行的 `<source>` 和 `<img>` 拆开。
 - README 原理图（留档，正文未引用）：三栏等宽 229、栏间距 72；每栏顶上一条 1px 墨线，编号是松针绿数字（这里确实是先后顺序）；栏间是一行 4 字标注（拼出网址 / 扩展接管）加 1px 箭头；每栏只有一行说明，三栏说明在同一条线上；第 3 栏只取 DuckDuckGo 窗格和 Bing 页头；底部通栏一句降级说明。
 
 ## 待定

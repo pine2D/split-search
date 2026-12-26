@@ -1,0 +1,51 @@
+/* 窄屏把两侧实拍局部上下排列。分栏图标标出它们在原窗口中的位置。 */
+body {
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--pine-ink);
+}
+section {
+  background: white;
+  border-radius: 9px;
+  box-shadow: var(--frame);
+  padding: 10px;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+h2::before {
+  content: "";
+  width: 8px;
+  height: 15px;
+  border-radius: 2px;
+  margin-right: 10px;
+  background: var(--pine);
+  box-shadow: 10px 0 var(--rule);
+}
+section + section h2::before {
+  background: var(--rule);
+  box-shadow: 10px 0 var(--pine);
+}
+.crop {
+  position: relative;
+  border-radius: 0;
+  box-shadow: none;
+}
+.overview { border-radius: 6px; box-shadow: var(--frame); }

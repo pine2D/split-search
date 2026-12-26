@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { LOCALES, SOURCE_LOCALE, localizedOut, parseArgs, rawSet, resolveLocales } from "../scripts/store/render-assets.mjs";
 import { fileURLToPath } from "node:url";
 
@@ -52,4 +52,21 @@ test("英文截图集覆盖模板中的共用截图及各语言直接引用的�
     for (const [, img] of readFileSync(new URL(f, DIR), "utf8").matchAll(/src="\.\.\/raw\/(?:en\/)?([^"/]+\.png)"/g)) assert.ok(en.files.includes(img), `${f} 用到的 ${img} 没有英文版`);
   }
   for (const l of ["zh_CN", "zh_TW", "es"]) assert.equal(rawSet(fileURLToPath(DIR), l), null);
+});
+
+test("各语言 README 的两组配图都有窄屏来源和同语言的桌面原图", () => {
+  const root = new URL("../../", DIR);
+  for (const [locale, file] of Object.entries({ en: "README.md", zh_CN: "README.zh-CN.md", zh_TW: "README.zh-TW.md", es: "README.es.md" })) {
+    const md = readFileSync(new URL(file, root), "utf8");
+    const pictures = [...md.matchAll(/<picture>([\s\S]*?)<\/picture>/g)];
+    assert.equal(pictures.length, 2, file);
+    for (const name of ["hero", "reading"]) {
+      const path = "assets/" + localizedOut(`readme/${name}`, locale);
+      const html = pictures.find(([, body]) => body.includes(`src="${path}.png"`))?.[1];
+      assert.ok(html, `${file} 缺少 ${name} 桌面图`);
+      assert.ok(html.includes(`srcset="${path}-mobile.png"`), `${file} 缺少 ${name} 窄屏图`);
+      assert.match(html, /<source\b[^>]*media="\(max-width: \d+px\)"[^>]*>\s*<img\b/);
+      for (const suffix of [".png", "-mobile.png"]) assert.ok(existsSync(new URL(path + suffix, root)), path + suffix);
+    }
+  }
 });

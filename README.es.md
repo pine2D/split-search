@@ -4,9 +4,16 @@
 
 Compara los resultados de dos buscadores en la vista dividida de Chrome o busca texto e imágenes mientras lees.
 
-**[Instalar desde Chrome Web Store](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
+**[Instalar](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak "Chrome Web Store")** (Chrome&nbsp;155+)
 
-![Resultados de «rust ownership» en DuckDuckGo a la izquierda y Bing a la derecha](assets/readme/es/hero.png)
+<p>
+  <a href="assets/readme/es/hero.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/es/hero-mobile.png">
+      <img src="assets/readme/es/hero.png" alt="Resultados de «rust ownership» en DuckDuckGo a la izquierda y Bing a la derecha">
+    </picture>
+  </a>
+</p>
 
 ## Pruébalo ahora
 
@@ -14,7 +21,14 @@ Compara los resultados de dos buscadores en la vista dividida de Chrome o busca 
 
 **Busca mientras lees.** Selecciona **Graydon Hoare** en el [artículo sobre Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)), haz clic derecho y elige «Buscar … con Bing en vista dividida». El artículo sigue a la izquierda. Para buscar por imagen, haz clic derecho en una imagen con URL propia.
 
-![Graydon Hoare seleccionado en Wikipedia a la izquierda y los resultados de Bing a la derecha](assets/readme/es/reading.png)
+<p>
+  <a href="assets/readme/es/reading.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/es/reading-mobile.png">
+      <img src="assets/readme/es/reading.png" alt="Graydon Hoare seleccionado en Wikipedia a la izquierda y los resultados de Bing a la derecha">
+    </picture>
+  </a>
+</p>
 
 ## Busca desde la barra de direcciones
 

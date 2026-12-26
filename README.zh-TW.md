@@ -4,9 +4,16 @@
 
 用 Chrome 的分割畫面比對兩個搜尋引擎的結果，或是在閱讀網頁時查詞、以圖搜圖。
 
-**[從 Chrome 線上應用程式商店安裝](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
+**[安裝擴充功能](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak "Chrome 線上應用程式商店")**（Chrome&nbsp;155+）
 
-![搜尋 rust ownership，左側是 DuckDuckGo，右側是 Bing](assets/readme/zh_TW/hero.png)
+<p>
+  <a href="assets/readme/zh_TW/hero.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/zh_TW/hero-mobile.png">
+      <img src="assets/readme/zh_TW/hero.png" alt="搜尋 rust ownership，左側是 DuckDuckGo，右側是 Bing">
+    </picture>
+  </a>
+</p>
 
 ## 安裝後就能用
 
@@ -14,7 +21,14 @@
 
 **邊讀邊查**　在 [Rust 條目](https://en.wikipedia.org/wiki/Rust_(programming_language))中選取 **Graydon Hoare**，按右鍵選擇「在分割畫面中透過 Bing 搜尋…」。原文會留在左側。對有獨立網址的圖片按右鍵，也能以圖搜圖。
 
-![左側的維基百科條目中選取了 Graydon Hoare，右側顯示 Bing 搜尋結果](assets/readme/zh_TW/reading.png)
+<p>
+  <a href="assets/readme/zh_TW/reading.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/zh_TW/reading-mobile.png">
+      <img src="assets/readme/zh_TW/reading.png" alt="左側的維基百科條目中選取了 Graydon Hoare，右側顯示 Bing 搜尋結果">
+    </picture>
+  </a>
+</p>
 
 ## 從網址列搜尋
 

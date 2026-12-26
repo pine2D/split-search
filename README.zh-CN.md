@@ -4,17 +4,31 @@
 
 在 Chrome 拆分视图中对比两个搜索引擎的结果，或在网页旁边查词、搜图。
 
-**[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak)** · Chrome&nbsp;155+
+**[安装扩展](https://chromewebstore.google.com/detail/Split%20Search/ebefmgpipceocigodihbbbhdiagmjdak "Chrome 应用商店")**（Chrome&nbsp;155+）
 
-![搜索 rust ownership，左侧是 DuckDuckGo，右侧是 Bing](assets/readme/hero.png)
+<p>
+  <a href="assets/readme/hero.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/hero-mobile.png">
+      <img src="assets/readme/hero.png" alt="搜索 rust ownership，左侧是 DuckDuckGo，右侧是 Bing">
+    </picture>
+  </a>
+</p>
 
 ## 装好就能用
 
-**对比结果**　打开 [DuckDuckGo 的搜索结果](https://duckduckgo.com/?q=rust+ownership)，点工具栏上的 **Split Search**，选 **Bing**。再点图标或按自设的快捷键，就能换右侧引擎，不用重新输入。
+**对比结果**　打开 [DuckDuckGo 搜索结果](https://duckduckgo.com/?q=rust+ownership)，点工具栏上的 **Split Search**，选 **Bing**。再点图标或用自设快捷键就能换右侧引擎。
 
-**边读边查**　在 [Rust 词条](https://en.wikipedia.org/wiki/Rust_(programming_language))里选中 **Graydon Hoare**，右键选择“在拆分视图中用 Bing 搜索…”。原文留在左侧。右键点击有独立网址的图片也能搜图。
+**边读边查**　选中 [Rust 词条](https://en.wikipedia.org/wiki/Rust_(programming_language))里的 **Graydon Hoare**，右键选“在拆分视图中用 Bing 搜索…”。有独立网址的图片也能右键搜图。
 
-![左侧的维基百科原文中选中了 Graydon Hoare，右侧显示 Bing 搜索结果](assets/readme/reading.png)
+<p>
+  <a href="assets/readme/reading.png">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/readme/reading-mobile.png">
+      <img src="assets/readme/reading.png" alt="左侧的维基百科原文中选中了 Graydon Hoare，右侧显示 Bing 搜索结果">
+    </picture>
+  </a>
+</p>
 
 ## 从地址栏搜索
 
